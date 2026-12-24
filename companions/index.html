@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>تطبيق صحابة التجريبي</title>
+<link rel="stylesheet" href="fonts.css">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="app.webmanifest">
@@ -13,8 +14,6 @@
 <meta name="theme-color" content="#F6F7F9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0F1626" media="(prefers-color-scheme: dark)">
 <meta name="claude:search" content="تطبيق عربي لتعلّم سِيَر ١٣٨ صحابيًّا وصحابية. كل سيرة نصٌّ أدبيٌّ متصل يُقرأ كصفحة من كتاب، مع مصدر كل خبر ومعاني الكلمات، وبحثٍ داخل النصوص، وحفظ المقاطع، واختبارات تعود للمراجعة في مواعيد متباعدة، ولعبة «من هو؟»، وقسمٍ للأطفال فيه قصة قصيرة وأسئلة لكل صحابي.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@600;800&family=Noto+Naskh+Arabic:wght@500;700&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 /* Quiet reference-book look: Naskh for reading, Tajawal for controls. Phone: one column with tabs below. Wide: tabs at the side. */
 :root{--bg:#F6F7F9;--surface:#FFFFFF;--ink:#111B2E;--muted:#55627A;--line:#DDE2EA;--brand:#1F3A6E;--on-brand:#FFFFFF;--strong:#1F3A6E;--on-strong:#FFFFFF;--on-strong-muted:#C9D6EE;--accent:#8A5A12;--gold:#F2B544;--soft:#FBF0DC;--chip:#E9EEF8;--chip-ink:#1F3A6E;--ok:#1E6B45;--ok-soft:#E3F3EA;--bad:#7A2318;--bad-soft:#FBE9E7;--read:"Noto Naskh Arabic","Amiri",serif;--ui:"Tajawal","Noto Sans Arabic",system-ui,sans-serif;color-scheme:light}
@@ -69114,5 +69113,6 @@ const HOT = null; /* opened inside the site: start at once */
 if (HOT && HOT.snapshot) HOT.snapshot(() => JSON.parse(JSON.stringify(S)));
 if (HOT && HOT.ready) HOT.ready(d => start(d || {})); else start((HOT && HOT.data) || {});
 </script>
+<script>if ('serviceWorker' in navigator && location.protocol === 'https:' && /github\.io$/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
 </body>
 </html>

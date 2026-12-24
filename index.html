@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Omar Farouk</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="138 companions of the Prophet ﷺ, in one Arabic app.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Omar Farouk">
+<meta property="og:description" content="138 companions of the Prophet ﷺ, in one Arabic app.">
+<meta property="og:url" content="https://omarfhassan10.github.io/">
+<meta property="og:image" content="https://omarfhassan10.github.io/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="fonts/amiri-arabic-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cg fill='%231F3A6E'%3E%3Crect x='5' y='5' width='22' height='22'/%3E%3Crect x='5' y='5' width='22' height='22' transform='rotate(45 16 16)'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="site">
+<header class="wrap"><a class="me" href="#" data-t="me"></a><button class="lang" id="lang"></button></header>
+<main>
+ <section class="hero wrap">
+  <h1 data-t="h1"></h1>
+  <div><p class="say" data-t="say"></p><div class="act"><a class="go" href="#app/home" data-t="open"></a><a class="txt" href="#app/kids" data-t="kids"></a></div></div>
+ </section>
+ <section aria-labelledby="wl">
+  <h2 id="wl" hidden data-t="wall"></h2>
+  <div class="bar wrap" id="bar" role="group"></div>
+  <div class="wall" id="wall"><canvas id="gl" aria-hidden="true"></canvas><ul class="stars" id="stars"></ul><div class="tip" id="tip" aria-hidden="true"></div></div>
+  <div class="more" id="more"><button id="all"></button></div>
+ </section>
+ <section class="inside wrap">
+  <div class="txtcol"><h2 data-t="in"></h2><div class="pick" id="pick"></div></div>
+  <a class="phone" id="phone"></a>
+ </section>
+</main>
+<footer class="last wrap"><p data-t="note"></p><p data-t="by"></p></footer>
+</div>
+<div class="app" id="app" role="dialog" aria-modal="true" aria-label="صحابة" hidden><div class="top"><button id="back"></button><b lang="ar">صحابة</b></div><div class="hold" id="hold"></div></div>
+<script type="module" src="site.js"></script>
+</body>
+</html>

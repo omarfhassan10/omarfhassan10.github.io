@@ -13,7 +13,7 @@ const T = {
    ['Answer questions on each life','What you get right comes back after 1, 3, 7, 14 and 30 days. What you miss comes back the same day.'],
    ['Guess who it is','You get one fact and four names.'],
    ['Read the children’s stories','The same companions, told in short stories, with stars to collect.']],
-  note:'This is a trial version. A specialist has not reviewed the texts yet, so check anything important in a trusted source.', by:'Made by Omar Farouk, with Claude.'},
+  note:'This is a trial version. A specialist has not reviewed the texts yet, so check anything important in a trusted source.', by:'Made by Omar Farouk.'},
  ar:{dir:'rtl', me:'عمر فاروق', other:'English', h1:'اختر اسمًا من ١٣٨ من صحابة رسول الله ﷺ',
   say:'«صحابة» تطبيق عن حياتهم. اقرأ السيرة، واعرف مصدر كل خبر، واختبر ما تذكره.',
   open:'افتح التطبيق', kids:'حكايات للأطفال', wall:'الأسماء', back:'ارجع إلى الموقع', wait:'يُفتح التطبيق…',
@@ -23,7 +23,7 @@ const T = {
    ['اختبر نفسك في كل سيرة','السؤال الذي تصيبه يعود بعد يوم، ثم ٣، ثم ٧، ثم ١٤، ثم ٣٠. والذي تخطئه يعود في اليوم نفسه.'],
    ['خمّن من هو','معلومة واحدة وأربعة أسماء.'],
    ['اقرأ حكايات الأطفال','الصحابة أنفسهم في قصص قصيرة، ومعها نجوم تجمعها.']],
-  note:'هذه نسخة تجريبية، ولم يراجع مختصٌّ نصوصها بعد، فارجع في المهم إلى مصدر موثوق.', by:'صنعه عمر فاروق بمساعدة Claude.'}
+  note:'هذه نسخة تجريبية، ولم يراجع مختصٌّ نصوصها بعد، فارجع في المهم إلى مصدر موثوق.', by:'صنعه عمر فاروق.'}
 };
 const ar = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
 const SHOTS = [['word','r-bilal'],['source','r-bilal'],['quiz','q-bilal'],['who','who'],['kids','kids']];

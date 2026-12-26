@@ -20,3 +20,11 @@ export const PLANS = [
     { name: 'Floor A', ex: [['bodyweight-squat', 3, 10, 20], ['push-up', 3, 8, 20], ['glute-bridge', 3, 10, 20], ['bird-dog', 2, 6, 12], ['plank', 3, 20, 60]] },
     { name: 'Floor B', ex: [['bodyweight-squat', 3, 10, 20], ['push-up', 3, 8, 20], ['crunch', 3, 10, 20], ['dead-bug', 3, 6, 12], ['side-plank', 2, 15, 45]] }] },
 ];
+// Ready circuits: seconds of work, seconds of rest, rounds, seconds between rounds, exercises. Each exercise has its own moving picture.
+export const CIRCUITS = [
+  { id: 'c-first', name: 'First circuit', note: 'No equipment, short, with as much rest as work.', work: 30, rest: 30, rounds: 2, gap: 60, ex: ['bodyweight-squat', 'knee-push-up', 'glute-bridge', 'dead-bug'] },
+  { id: 'c-body', name: 'Whole body, no equipment', note: 'Only some floor. Legs, push and core take turns.', work: 40, rest: 20, rounds: 3, gap: 60, ex: ['bodyweight-squat', 'push-up', 'glute-bridge', 'mountain-climber', 'bodyweight-reverse-lunge', 'plank'] },
+  { id: 'c-dumbbell', name: 'Whole body, two dumbbells', note: 'Take a pair you can lift about 15 times.', work: 40, rest: 20, rounds: 3, gap: 90, ex: ['goblet-squat', 'two-arm-dumbbell-row', 'standing-dumbbell-press', 'dumbbell-romanian-deadlift', 'dumbbell-curl', 'reverse-lunge'] },
+  { id: 'c-core', name: 'Core', note: 'Front, sides and deep holds. Good at the end of a workout.', work: 30, rest: 15, rounds: 3, gap: 45, ex: ['plank', 'bicycle-crunch', 'side-plank', 'reverse-crunch', 'hollow-hold'] },
+  { id: 'c-legs', name: 'Legs, no equipment', note: 'Slow and deep is harder than fast.', work: 40, rest: 20, rounds: 3, gap: 60, ex: ['bodyweight-squat', 'single-leg-glute-bridge', 'bodyweight-lunge', 'bodyweight-calf-raise', 'wall-sit'] },
+];

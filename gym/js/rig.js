@@ -46,7 +46,9 @@ export class Rig {
   dir(bone, d) { return d.clone().applyQuaternion(this.R[this.i[bone]]); }
   set(name, q, from) { const i = this.i[name]; this.R[i].copy(q); if (from) this.P[i].copy(this.at(from, this.rest[i])); }
   // pelvis + spine + neck
+  // mod = what a wrong form changes in the right one: the back, a leg, a hand (see wrong.js)
   torso(t) {
+    if (this.mod?.torso) t = this.mod.torso(t);
     const pr = t.pelvisQ || rot(t.pitch || 0, t.yaw || 0, t.roll || 0), i = this.i.pelvis, hip = this.r('th0L').clone().add(this.r('th0R')).multiplyScalar(.5);
     this.R[i].copy(pr); // t.hips = middle of the two hip joints in the world
     this.P[i].copy(this.rest[i]).sub(hip).applyQuaternion(pr).add(t.hips); this.hipMid = t.hips.clone();
@@ -74,6 +76,7 @@ export class Rig {
   // hand on a bar: h.at = point on the bar's centre line in the middle of the palm, h.axis = bar direction from
   // little finger to thumb, h.pole = where the elbow points, h.ext = wrist bend back, h.r = bar radius
   hand(s, h, up = 0, fwd = 0) {
+    if (this.mod?.hand) [h, up, fwd] = this.mod.hand(s, h, up, fwd);
     const S = this.side[s], H = this.r('hand' + s); let q, W, sol, dir = null; const A = (h.axis || X).clone().normalize(), r = h.r ?? .0145;
     const depth = h.depth ?? .086, c0 = S.fd.clone().multiplyScalar(depth).addScaledVector(S.palm, r + .013).addScaledVector(S.knuckle, S.kc); // palm centre from the wrist, at rest
     let f = h.fd ? h.fd.clone() : null;
@@ -143,6 +146,7 @@ export class Rig {
   }
   // foot on the floor (or a plate): f.at = ankle joint position, f.q = foot rotation, f.pole = where the knee points
   leg(s, f) {
+    if (this.mod?.leg) f = this.mod.leg(s, f);
     const S = this.side[s], hip = this.at('pelvis', this.r('th0' + s)), q = f.q || new Q4(), sol = Rig.reach(hip, f.at, S.c, S.d, f.pole || Z);
     const t = sol.mid.clone().sub(hip).normalize(), k = sol.end.clone().sub(sol.mid).normalize(), hinge = sol.p.clone().cross(sol.d).normalize();
     const h0 = S.hinge, full = between(S.t0, h0, t, hinge), pq = this.q('pelvis'), sw = new Q4().setFromUnitVectors(S.t0.clone().normalize().applyQuaternion(pq), t).multiply(pq);

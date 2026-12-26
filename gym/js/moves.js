@@ -30,13 +30,14 @@ export class Body { // a thin helper around the rig for one frame
   bar(c, w, o = {}) { if (w > .12) w -= this.r.sw; const d = o.dir || X; for (const s of ['L', 'R']) { const sg = SG[s]; this.hand(s, { at: c.clone().addScaledVector(d, sg * w), axis: d.clone().multiplyScalar(o.under ? sg : -sg), pole: (typeof o.pole === 'function' ? o.pole(1) : o.pole || v3(0, -1, -.2)).clone().multiply(v3(sg, 1, 1)), ext: o.ext, r: o.r ?? BAR, thumb: o.thumb }, o.up, o.fwd); } }
   // arm from directions: upper arm u, forearm f (world), thumb-side axis a; returns grip centre
   arm(s, u, f, a, o = {}) {
+    if (this.r.mod?.arm) [u, f, a, o] = this.r.mod.arm(s, u, f, a, o);
     const S = this.r.side[s]; this.r.girdle(s, o.up || 0, o.fwd || 0, u.clone().normalize()); const sh = this.r.p('ua0' + s), e = sh.clone().addScaledVector(u.clone().normalize(), S.a), w = e.clone().addScaledVector(f.clone().normalize(), S.b);
     const pole = e.clone().sub(sh.clone().add(w).multiplyScalar(.5)); if (pole.length() < .012) pole.copy(o.pole || v3(0, 0, -1)); const fd = f.clone().normalize(); if (o.ext) fd.applyQuaternion(ax(a.clone().normalize(), o.ext * SG[s]));
     this.r.hand(s, { wrist: w, axis: a, fd, pole, r: o.r ?? HANDLE, open: o.open, spread: o.spread, at: w }, o.up || 0, o.fwd || 0); return this.palm(s, o.r ?? HANDLE);
   }
   palm(s, r = HANDLE, depth = .086) { const S = this.r.side[s], q = this.r.q('hand' + s); return this.r.p('hand' + s).clone().add(S.fd.clone().multiplyScalar(depth).addScaledVector(S.palm, r + .013).addScaledVector(S.knuckle, S.kc).applyQuaternion(q)); }
   gripAxis(s) { return this.r.side[s].knuckle.clone().applyQuaternion(this.r.q('hand' + s)); }
-  put(name, p, q) { this.g[name] = { p: p.clone(), q: (q || new Q4()).clone() }; }
+  put(name, p, q) { if (this.r.mod?.put) [p, q] = this.r.mod.put(name, p, q); this.g[name] = { p: p.clone(), q: (q || new Q4()).clone() }; }
   dumbbell(s, name = 'db' + s, r = HANDLE) { const a = this.gripAxis(s), S = this.r.side[s], pn = S.palm.clone().applyQuaternion(this.r.q('hand' + s)); this.put(name, this.palm(s, r), new Q4().setFromRotationMatrix(new T4().makeBasis(a, pn, a.clone().cross(pn)))); }
   force(point, dir, w = 1) { this.load.push({ p: point.clone(), d: dir.clone().normalize(), w }); }
 }
@@ -51,6 +52,7 @@ const def = (id, o) => { MOVES[id] = { id, ...o }; };
 // ---------------------------------------------------------------- squat
 const BACKBAR = v3(0, 1.478, -.083);
 function squatBody(b, u, o) {
+  if (b.r.mod?.squat) o = { ...o, ...b.r.mod.squat(o) };
   const out = o.out ?? 24 * D, sh = lerp(6, o.shin ?? 31, u) * D, th = lerp(o.th0 ?? -2, o.thigh ?? 101, u) * D, an = b.r.r('footL').y, hips = hipFrom(b, an, -.055, 0, sh, th, out);
   b.lean({ hips, flex: lerp(o.f0 ?? -2, o.f1 ?? 3, u) * D, neck: lerp(2, -14, u) * D, head: lerp(0, -14, u) * D }, 'sp1', o.on, o.z ?? 0, -15 * D, 75 * D);
   b.feet(o.x ?? .2, out, -.055);
@@ -61,8 +63,20 @@ def('back-squat', {
 });
 // ---------------------------------------------------------------- bench press
 const BENCH = .44;
-function lie(b, o = {}) { // on the back, head toward -z. inc = back pad angle from flat
-  const f = o.arch ?? -9 * D; b.anchor({ pitch: -90 * D - f * .42, flex: f, neck: o.neck ?? 7 * D, head: 5 * D }, 'sp1', v3(0, 1.38, -.084), v3(0, (o.h ?? BENCH) + .008, -.44));
+// Lying for real: buttocks, upper back and head touch the pad, the lower back keeps its small arch f. The skin points come from the mesh (src/pad.mjs measures the result).
+const SKIN = { butt: v3(.057, .888, -.072), back: v3(.087, 1.34, -.099), head: v3(0, 1.665, -.053) }, SHO = v3(0, 1.38, -.084), laid = new Map();
+function layDown(b, o = {}) { // P = a point of the pad, n = its normal, al = along the pad towards the head, s = where the shoulders are along al
+  const r = b.r, md = r.mod, P = o.P || v3(), n = o.n || UP, al = o.al || v3(0, 0, -1), f = o.f ?? -9 * D, key = [P.y, P.z, n.y, n.z, f, o.s, o.chin || 0].join(); let t = laid.get(key);
+  if (!t) {
+    r.mod = null; const h = q => q.clone().sub(P).dot(n), p0 = Math.atan2(al.z, al.y); t = { pitch: p0, flex: f, neck: 6 * D, head: 3 * D, hips: v3() }; const gap = p => { t.pitch = p; r.torso(t); return h(r.at('pelvis', SKIN.butt)) - h(r.at('sp1', SKIN.back)); };
+    let lo = p0 - 30 * D, hi = p0 + 30 * D; const up = gap(hi) > gap(lo); for (let i = 0; i < 22; i++) { const m = (lo + hi) / 2; if (gap(m) > 0 === up) hi = m; else lo = m; }
+    t.hips.addScaledVector(n, -.004 - h(r.at('sp1', SKIN.back))).addScaledVector(al, (o.s ?? 0) - r.lm('sp1', SHO).sub(P).dot(al)); lo = -25 * D; hi = 45 * D; for (let i = 0; i < 18; i++) { const m = (lo + hi) / 2; t.neck = m; r.torso(t); if (h(r.at('head', SKIN.head)) > .002) hi = m; else lo = m; } t.neck = (lo + hi) / 2 + (o.chin || 0) * D; laid.set(key, t); r.mod = md;
+  }
+  if (md?.torso) { r.mod = null; r.torso(t); const at = r.lm('sp1', SHO); r.mod = md; b.anchor(t, 'sp1', SHO, at); } else b.torso(t); return t;
+}
+const FLAT = (b, f = 0, chin = 0) => { const md = b.r.mod; b.r.mod = null; const t = layDown(b, { f: f * D, s: .445, chin }); b.r.mod = md; return t; }; // the same on the floor: angles to start from
+function lie(b, o = {}) { if (b.r.mod?.lie) o = { ...o, ...b.r.mod.lie(o) }; // on the back on a flat bench (or the floor), head toward -z
+  layDown(b, { P: v3(0, o.h === undefined ? BENCH : o.h < .1 ? 0 : o.h, 0), f: Math.max(o.arch ?? -9 * D, -12 * D), s: .44, chin: o.chin });
 }
 def('bench-press', {
   gear: b => [['bar'], ['bench', { z: -.33 }], ['uprights', { z: -.60, y: 1.0 }]], look: { az: 58, el: 14, y: .72, d: 3.7, z: -.2 }, trace: 'bar',
@@ -74,7 +88,7 @@ def('bench-press', {
   },
 });
 // ---------------------------------------------------------------- deadlift
-function hinge(b, u, o) { // u = 0 standing tall, u = 1 bottom. The bar height, straight arms and the knee bend are given; the lean of the back follows from them
+function hinge(b, u, o) { if (b.r.mod?.hinge) o = { ...o, ...b.r.mod.hinge(o) }; // u = 0 standing tall, u = 1 bottom. The bar height, straight arms and the knee bend are given; the lean of the back follows from them
   const y = lerp(o.top - (o.low < .4 || o.top > .7 ? .024 : 0), o.low, u), z = o.z, w = o.w > .12 ? o.w - b.r.sw : o.w, S = b.r.side.L, c = v3(0, y, z), reach = S.a + S.b + .0888 + (o.more || 0), up = lerp(-1, -4, u) * D, dz = lerp(o.over0 ?? -.072, o.over ?? .035, smooth(u, 0, .55));
   const place = p => { const t = { pitch: p, flex: lerp(-3, o.flex ?? -4, u) * D, neck: lerp(1, -16, u) * D, head: lerp(0, -8, u) * D }; b.r.torso({ ...t, hips: v3() }); for (const s of ['L', 'R']) b.r.girdle(s, up, 2 * D, v3(0, -1, 0)); const off = b.r.p('ua0L').clone(), dx = off.x - w, h = Math.sqrt(reach * reach - dx * dx - dz * dz) - .004; t.hips = v3(0, y + h - off.y, z + dz - off.z); return t; };
   let p = (o.p2 ?? 60) * D; if (o.knee) { // the more the back leans, the further the hips are from the feet
@@ -98,7 +112,7 @@ def('pull-up', {
   },
 });
 // ---------------------------------------------------------------- dumbbell curl
-function stand(b, o = {}) { const an = b.r.r('footL').y, S = b.r.side.L, x = o.x ?? .125, hy = an + (S.c + S.d) * (o.bend ?? .9985); b.torso({ hips: v3(0, Math.sqrt(hy * hy - 0) - .001 - (x - .113) * .02, o.z ?? -.035), pitch: (o.pitch ?? 0) * D, flex: (o.flex ?? 0) * D, neck: (o.neck ?? 0) * D, head: 0, roll: o.roll, side: o.side, twist: o.twist }); b.feet(x, (o.out ?? 10) * D, -.05); }
+function stand(b, o = {}) { if (b.r.mod?.stand) o = { ...o, ...b.r.mod.stand(o) }; const an = b.r.r('footL').y, S = b.r.side.L, x = o.x ?? .125, hy = an + (S.c + S.d) * (o.bend ?? .9985); b.torso({ hips: v3(0, Math.sqrt(hy * hy - 0) - .001 - (x - .113) * .02, o.z ?? -.035), pitch: (o.pitch ?? 0) * D, flex: (o.flex ?? 0) * D, neck: (o.neck ?? 0) * D, head: 0, roll: o.roll, side: o.side, twist: o.twist }); b.feet(x, (o.out ?? 10) * D, -.05); }
 def('dumbbell-curl', {
   gear: b => [['db', { id: 'dbL' }], ['db', { id: 'dbR' }]], look: { az: 32, el: 4, y: 1.0, d: 3.6 }, trace: 'dbL',
   pose(b, u) {
@@ -176,7 +190,7 @@ def('incline-bench-press', {
   gear: b => [['bar'], ['incline', { z: -.1, a: 32 }], ['uprights', { z: -.60, y: 1.2 }]], look: { az: 58, el: 9, y: .85, d: 3.8, z: -.1 }, trace: 'bar', pose: (b, u) => inclinePose(b, u, 1),
 });
 // lying against a pad at angle a, sitting on the seat
-function sit(b, a, o = {}) { const y = (o.y ?? .44) + .106, t = { hips: v3(0, y, o.z ?? 0), pitch: -a * D, flex: (o.flex ?? -4) * D, neck: (o.neck ?? 4) * D, head: 0 }; b.torso(t); for (const s of ['L', 'R']) b.foot(s, { x: SG[s] * (o.fx ?? .24), z: o.fz ?? .40, out: (o.out ?? 14) * D, pole: v3(SG[s] * .3, 1, .5) }); }
+function sit(b, a, o = {}) { if (b.r.mod?.sit) { const q = b.r.mod.sit({ a, ...o }); a = q.a ?? a; o = { ...o, ...q }; } const y = (o.y ?? .44) + .106, t = { hips: v3(0, y, o.z ?? 0), pitch: -a * D, flex: (o.flex ?? -4) * D, neck: (o.neck ?? 4) * D, head: 0 }; b.torso(t); for (const s of ['L', 'R']) b.foot(s, { x: SG[s] * (o.fx ?? .24), z: o.fz ?? .40, out: (o.out ?? 14) * D, pole: v3(SG[s] * .3, 1, .5) }); }
 function inclinePose(b, u, bar) {
   sit(b, 58, { flex: -9, z: .055, neck: 6 }); const sh = b.r.lm('sp1', v3(0, 1.43, .02)), ch = b.r.lm('sp1', v3(0, 1.345, .150));
   if (bar) { const c = v3(0, lerp(sh.y + .5738, ch.y + .012, u), lerp(sh.z + .03, ch.z + .004, Math.pow(u, 1.1))); b.bar(c, .40, { pole: sg => v3(lerp(.6, 1.2, u), -1, lerp(.1, .35, u)), ext: 10 * D, up: -4 * D, fwd: -12 * D }); b.put('bar', c); b.force(c, DOWN); return; }
@@ -206,7 +220,7 @@ def('seated-dumbbell-press', {
 });
 def('lateral-raise', {
   gear: b => twoDb, look: { az: 12, el: 4, y: 1.05, d: 3.9 }, trace: 'dbL', kg: 8,
-  pose(b, u) { stand(b, { pitch: 5, flex: 1, neck: -4, z: -.045 }); for (const s of ['L', 'R']) { const sg = SG[s], an = lerp(9, 88, u) * D, ua = v3(sg * Math.sin(an), -Math.cos(an), lerp(.10, .20, u)), f = v3(sg * Math.sin(an + 4 * D), -Math.cos(an + 4 * D), lerp(.22, .36, u)); b.arm(s, ua, f, v3(-sg * lerp(.25, .1, u), 0, 1), { pole: v3(0, .2, -1) }); b.dumbbell(s); b.force(b.palm(s), DOWN); } },
+  pose(b, u) { stand(b, { pitch: 5, flex: 1, neck: -4, z: -.045 }); for (const s of ['L', 'R']) { const sg = SG[s], an = lerp(9, 83, u) * D, ua = v3(sg * Math.sin(an), -Math.cos(an), lerp(.10, .20, u)), f = v3(sg * Math.sin(an + 4 * D), -Math.cos(an + 4 * D), lerp(.22, .36, u)); b.arm(s, ua, f, v3(-sg * lerp(.25, .1, u), 0, 1), { pole: v3(0, .2, -1) }); b.dumbbell(s); b.force(b.palm(s), DOWN); } },
 });
 def('front-raise', {
   gear: b => twoDb, look: { az: 52, el: 4, y: 1.05, d: 3.8 }, trace: 'dbL', kg: 8,
@@ -255,7 +269,7 @@ def('overhead-triceps-extension', {
 Body.prototype.flat = function (s, fd, n) { const S = this.r.side[s], k = v3(-SG[s], 0, 0), f = fd.clone().normalize(), want = n.clone().negate(); // palm toward -n
   const m0 = new T4().makeBasis(S.fd, S.knuckle, S.fd.clone().cross(S.knuckle)), kn = f.clone().cross(want).normalize(), p0 = S.fd.clone().cross(S.knuckle).dot(S.palm) > 0 ? 1 : -1; kn.copy(want).multiplyScalar(p0).cross(f).normalize(); return new Q4().setFromRotationMatrix(new T4().makeBasis(f, kn, f.clone().cross(kn))).multiply(new Q4().setFromRotationMatrix(m0).invert()); };
 // ================================================================ cables
-const cableTo = (b, name, end, w = 1) => { (b.g[name] = b.g[name] || { ends: [] }).ends.push(end.clone()); b.load.push({ p: end.clone(), to: name, w }); };
+const cableTo = (b, name, end, w = 1) => { if (b.r.mod?.cable) end = b.r.mod.cable(end); (b.g[name] = b.g[name] || { ends: [] }).ends.push(end.clone()); b.load.push({ p: end.clone(), to: name, w }); };
 def('lat-pulldown', {
   gear: b => [['pulldown', { id: 'stack' }], ['latbar', { id: 'latbar' }]], look: { az: 140, el: 5, y: 1.25, d: 4.3 }, trace: 'latbar', cable: 1,
   pose(b, u) {
@@ -296,9 +310,10 @@ def('cable-crunch', {
   pose(b, u) { kneel(b, v3(0, .510, -.045), { pitch: lerp(14, 30, u) * D, flex: lerp(0, 62, u) * D, neck: lerp(2, 20, u) * D, head: 8 * D }); const ends = [], k = b.r.lm('head', v3(0, 1.84, .23)); for (const s of ['L', 'R']) { const sg = SG[s], at = b.r.lm('head', v3(sg * .122, 1.675, .075)); ends.push(at); b.hand(s, { at, axis: at.clone().sub(k), pole: v3(sg * .35, -1, .75).applyQuaternion(b.r.chest), r: .0135 }, 0, 8 * D); } b.g.rope = { p: k, ends }; cableTo(b, 'stack', k); },
 });
 // ================================================================ machines
+const pressBody = b => layDown(b, { P: v3(0, .37, -.13), n: v3(0, Math.cos(46 * D), Math.sin(46 * D)), al: v3(0, Math.sin(46 * D), -Math.cos(46 * D)), f: 2 * D, s: .483 }); // on the pad of the leg press
 def('leg-press', {
   gear: b => [['legpress', { id: 'press' }], ['sled', { id: 'sled' }]], look: { az: 82, el: 8, y: .85, d: 4.6, z: .35 }, trace: 'sled',
-  pose(b, u) { const h = v3(0, .43, -.05), d = v3(0, Math.SQRT1_2, Math.SQRT1_2), L = lerp(.882, .50, u) * b.r.lk; b.torso({ hips: h, pitch: -44 * D, flex: 4 * D, neck: 14 * D, head: 4 * D }); const o = h.clone().addScaledVector(d, L).add(v3(0, .02, -.02)), q = rot(-135 * D, 0, 0); for (const s of ['L', 'R']) { const sg = SG[s]; b.footAt(s, o.clone().add(v3(sg * .17, 0, 0)), rot(-135 * D, 0, 0).multiply(rot(0, sg * 10 * D, 0)), v3(sg * .32, .75, -.65)); b.hand(s, { at: v3(sg * .30, .42, -.03), axis: v3(0, .5, 1), pole: v3(sg * .8, .1, -1), r: HANDLE }); }
+  pose(b, u) { const h = v3(0, .43, -.05), d = v3(0, Math.SQRT1_2, Math.SQRT1_2), L = lerp(.882, .50, u) * b.r.lk; pressBody(b); const o = h.clone().addScaledVector(d, L).add(v3(0, .02, -.02)), q = rot(-135 * D, 0, 0); for (const s of ['L', 'R']) { const sg = SG[s]; b.footAt(s, o.clone().add(v3(sg * .17, 0, 0)), rot(-135 * D, 0, 0).multiply(rot(0, sg * 10 * D, 0)), v3(sg * .32, .75, -.65)); b.hand(s, { at: v3(sg * .30, .42, -.03), axis: v3(0, .5, 1), pole: v3(sg * .8, .1, -1), r: HANDLE }); }
     b.put('sled', o.clone().addScaledVector(d, b.r.r('footL').y)); b.force(o, d.clone().negate()); },
 });
 const seatKnee = (b, ang, o) => { for (const s of ['L', 'R']) { const hip = b.r.at('pelvis', b.r.r('th0' + s)), S = b.r.side[s], k = v3(SG[s] * .115, o.ky, hip.z + Math.sqrt(S.c * S.c - (o.ky - hip.y) ** 2 - (SG[s] * .115 - hip.x) ** 2)), an = k.clone().add(v3(0, -Math.cos(ang) * S.d, Math.sin(ang) * S.d)); b.footAt(s, an, rot(-ang + (o.pt ?? 8) * D, 0, 0), k.clone().sub(hip.clone().add(an).multiplyScalar(.5)).add(v3(0, .02, .02))); b.g.knee = { p: v3(0, k.y, k.z) }; } };
@@ -308,7 +323,7 @@ def('leg-extension', {
   pose(b, u) { b.torso({ hips: v3(0, .634, .012), pitch: -14 * D, flex: -4 * D, neck: 8 * D }); const a = lerp(-12, 84, u) * D; seatKnee(b, a, { ky: .634, pt: 4 }); holdSeat(b); const k = b.g.knee.p; b.put('lever', k, rot(-a, 0, 0)); const pad = v3(0, -.355, .10).applyQuaternion(rot(-a, 0, 0)).add(k); b.g.trace = { p: pad }; b.load.push({ p: pad, d: v3(0, -Math.sin(a), -Math.cos(a)), w: 1 }); },
 });
 def('seated-leg-curl', {
-  gear: b => [['legmachine', { id: 'lm', thigh: 1 }], ['lever', { id: 'lever', front: 0 }]], look: { az: 72, el: 6, y: .8, d: 3.8, z: .15 }, trace: 'foot',
+  gear: b => [['legmachine', { id: 'lm', thigh: 1 }], ['lever', { id: 'lever', front: 0 }]], look: { az: 78, el: -9, y: .8, d: 3.8, z: .15 }, trace: 'foot',
   pose(b, u) { b.torso({ hips: v3(0, .634, .012), pitch: -14 * D, flex: -4 * D, neck: 8 * D }); const a = lerp(84, -16, u) * D; seatKnee(b, a, { ky: .634, pt: -4 }); holdSeat(b); const k = b.g.knee.p; b.put('lever', k, rot(-a, 0, 0)); const pad = v3(0, -.375, -.09).applyQuaternion(rot(-a, 0, 0)).add(k); b.g.trace = { p: pad }; b.load.push({ p: pad, d: v3(0, Math.sin(a), Math.cos(a)), w: 1 }); },
 });
 def('machine-chest-press', {
@@ -360,15 +375,16 @@ def('hanging-knee-raise', {
 const headHands = (b) => { for (const s of ['L', 'R']) { const sg = SG[s], hq = b.r.q('head'), at = b.r.lm('head', v3(sg * .098, 1.655, -.005)); b.hand(s, { at, q: b.flatAny(s, v3(sg * .05, .45, -.8).applyQuaternion(hq), v3(sg, 0, -.05).applyQuaternion(hq)), open: .22, r: .004, depth: .115, pole: v3(sg, -.15, .05).applyQuaternion(b.r.chest) }, 2 * D, 0); } };
 def('crunch', {
   gear: b => [['mat', { z: -.15, l: 1.9 }]], look: { az: 72, el: 10, y: .28, d: 3.5, z: -.1 }, trace: 'chest',
-  pose(b, u) { b.torso({ hips: v3(0, .112, 0), pitch: lerp(-90, -87, u) * D, flex: lerp(-3, 27, u) * D, flexUp: lerp(0, 16, u) * D, neck: lerp(3, 12, u) * D, head: lerp(2, 8, u) * D }); for (const s of ['L', 'R']) b.foot(s, { x: SG[s] * .13, z: .40, out: 6 * D, pole: v3(SG[s] * .05, 1, .1) }); headHands(b); b.g.trace = { p: b.r.lm('sp1', v3(0, 1.36, .14)) }; b.force(b.r.lm('sp1', v3(0, 1.5, 0)), DOWN); },
+  pose(b, u) { const t0 = FLAT(b, -4); b.torso({ hips: v3(0, t0.hips.y, 0), pitch: t0.pitch + 3 * D * u, flex: t0.flex + 27 * D * u, flexUp: lerp(0, 16, u) * D, neck: lerp(t0.neck, 12 * D, u), head: lerp(3, 8, u) * D }); for (const s of ['L', 'R']) b.foot(s, { x: SG[s] * .13, z: .40, out: 6 * D, pole: v3(SG[s] * .05, 1, .1) }); headHands(b); b.g.trace = { p: b.r.lm('sp1', v3(0, 1.36, .14)) }; b.force(b.r.lm('sp1', v3(0, 1.5, 0)), DOWN); },
 });
 def('dead-bug', {
   gear: b => [['mat', { z: -.15, l: 1.9 }]], look: { az: 64, el: 16, y: .3, d: 3.9, z: -.1 }, trace: 'foot', swap: 1,
-  pose(b, u) { b.torso({ hips: v3(0, .108, 0), pitch: -92 * D, flex: 3 * D, neck: 6 * D }); const S = b.r.side.L, leg = (s, t) => { const h = b.r.at('pelvis', b.r.r('th0' + s)), th = lerp(90, 10, t) * D, a = lerp(4, 6, t) * D, k = h.clone().add(v3(-SG[s] * .01, Math.sin(th) * S.c, Math.cos(th) * S.c)), an = k.clone().add(v3(0, Math.sin(a) * S.d, Math.cos(a) * S.d)); b.footAt(s, an, rot(-90 * D + 22 * D, 0, 0), k.clone().sub(h.clone().add(an).multiplyScalar(.5)).add(v3(0, .01, 0))); }; leg('L', u); leg('R', 0); const arm = (s, t) => { const sg = SG[s], a = lerp(92, 166, t) * D, d = v3(sg * .05, Math.sin(a), Math.cos(a)); b.arm(s, d, d.clone().add(v3(0, .02, .02)), v3(0, -Math.cos(a), Math.sin(a)).multiplyScalar(1), { open: .12, r: .004, pole: v3(sg, 0, 0), up: 4 * D * t, fwd: lerp(8, 0, t) * D }); }; arm('R', u); arm('L', 0); b.g.trace = { p: b.r.p('footL').clone() }; b.legW = 1; b.force(b.r.p('footL'), DOWN); },
+  pose(b, u) { { const t0 = FLAT(b, 0); b.torso({ ...t0, hips: v3(0, t0.hips.y, 0) }); } const S = b.r.side.L, leg = (s, t) => { const h = b.r.at('pelvis', b.r.r('th0' + s)), th = lerp(90, 10, t) * D, a = lerp(4, 6, t) * D, k = h.clone().add(v3(-SG[s] * .01, Math.sin(th) * S.c, Math.cos(th) * S.c)), an = k.clone().add(v3(0, Math.sin(a) * S.d, Math.cos(a) * S.d)); b.footAt(s, an, rot(-90 * D + 22 * D, 0, 0), k.clone().sub(h.clone().add(an).multiplyScalar(.5)).add(v3(0, .01, 0))); }; leg('L', u); leg('R', 0); const arm = (s, t) => { const sg = SG[s], a = lerp(92, 166, t) * D, d = v3(sg * .05, Math.sin(a), Math.cos(a)); b.arm(s, d, d.clone().add(v3(0, .02, .02)), v3(0, -Math.cos(a), Math.sin(a)).multiplyScalar(1), { open: .12, r: .004, pole: v3(sg, 0, 0), up: 4 * D * t, fwd: lerp(8, 0, t) * D }); }; arm('R', u); arm('L', 0); b.g.trace = { p: b.r.p('footL').clone() }; b.legW = 1; b.force(b.r.p('footL'), DOWN); },
 });
+const bridgeBody = (b, u) => { const t0 = FLAT(b, -4); b.anchor({ pitch: lerp(t0.pitch, -118 * D, u), flex: lerp(t0.flex, 10 * D, u), neck: lerp(t0.neck, 27 * D, u), head: lerp(3, 8, u) * D }, 'sp1', v3(0, 1.41, -.085), v3(0, lerp(FLAT.y ??= (b.torso(t0), b.r.lm('sp1', v3(0, 1.41, -.085)).y), .012, u), -.455)); };
 def('glute-bridge', {
   gear: b => [['mat', { z: -.15, l: 1.9 }]], look: { az: 70, el: 8, y: .3, d: 3.5, z: -.05 }, trace: 'hip',
-  pose(b, u) { b.anchor({ pitch: lerp(-90, -118, u) * D, flex: lerp(-2, 10, u) * D, neck: lerp(4, 27, u) * D, head: lerp(0, 8, u) * D }, 'sp1', v3(0, 1.41, -.085), v3(0, .012, -.455)); for (const s of ['L', 'R']) { const sg = SG[s]; b.foot(s, { x: sg * .14, z: .36, out: 8 * D, pole: v3(sg * .1, 1, .2) }); b.hand(s, { at: v3(sg * .30, .022, .0929), q: b.flat(s, v3(sg * .10, 0, 1), UP), open: 0, spread: .05, r: .002, depth: .07, pole: v3(sg, .1, -.2) }); } b.g.trace = { p: b.r.lm('pelvis', v3(0, .95, .12)) }; b.force(b.r.p('footL'), UP); },
+  pose(b, u) { bridgeBody(b, u); for (const s of ['L', 'R']) { const sg = SG[s]; b.foot(s, { x: sg * .14, z: .36, out: 8 * D, pole: v3(sg * .1, 1, .2) }); b.hand(s, { at: v3(sg * .30, .022, .0929), q: b.flat(s, v3(sg * .10, 0, 1), UP), open: 0, spread: .05, r: .002, depth: .07, pole: v3(sg, .1, -.2) }); } b.g.trace = { p: b.r.lm('pelvis', v3(0, .95, .12)) }; b.force(b.r.p('footL'), UP); },
 });
 def('bird-dog', {
   gear: b => [['mat', { z: -.05, l: 1.9 }]], look: { az: 62, el: 9, y: .5, d: 3.9 }, trace: 'hand', swap: 1,
@@ -392,4 +408,4 @@ def('kettlebell-swing', {
 });
 // standing still, for the muscle map
 def('stand', { gear: b => [], look: { az: 0, el: 3 }, pose(b, u) { stand(b, { x: .15 }); for (const s of ['L', 'R']) { const sg = SG[s]; b.arm(s, sideDir(sg, 27 * D, 0), v3(sg * .34, -1, .12), v3(0, .1, 1), { open: .22, r: .004 }); } } });
-export { def, SG, BAR, HANDLE, DOWN, UP, BACKBAR, FRONTBAR, mix3, sideDir, hipFrom, squatBody, hinge, lie, sit, stand, dbPress, inclinePose, split1, hangDb, twoDb, cableTo, atTower, kneel, KNEEL, seatKnee, holdSeat, footLift, plankBody, headHands, crossArms, chestPt };
+export { def, SG, BAR, HANDLE, DOWN, UP, BACKBAR, FRONTBAR, mix3, sideDir, hipFrom, squatBody, hinge, lie, sit, stand, dbPress, inclinePose, split1, hangDb, twoDb, cableTo, atTower, kneel, KNEEL, seatKnee, holdSeat, footLift, plankBody, headHands, crossArms, chestPt, layDown, FLAT, bridgeBody, pressBody };

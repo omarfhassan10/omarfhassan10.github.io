@@ -6,6 +6,9 @@
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
+<meta name="color-scheme" content="light dark">
+<script>/* light or dark is set before anything is drawn */(function(){var t;try{t=localStorage.getItem("chalkline.theme")}catch(e){}var d=t==="dark"||t!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.dataset.theme=d?"dark":"light";if(d)document.querySelector("meta[name=theme-color]").content="#16191d"})()</script>
+<style>html{background:#fff}html[data-theme=dark]{background:#16191d;color-scheme:dark}</style>
 <link rel="icon" href="img/icon.svg">
 <link rel="manifest" href="app.webmanifest">
 <link rel="apple-touch-icon" href="img/icon-180.png">

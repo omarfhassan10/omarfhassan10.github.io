@@ -8,19 +8,19 @@ export function parseGLB(buf) {
   for (const v of X.views) out[v.name] = new K[v.type](buf, base + v.offset, v.count); return { info: X, arrays: out };
 }
 const HEAT = /* glsl */`
-uniform float uHeat[32]; uniform sampler2D uId; uniform sampler2D uMask; uniform float uGlow; uniform float uPick; uniform vec3 uMain; uniform vec3 uHelp; uniform float uGlu; uniform vec2 uHip; varying float vBk; varying float vSd;
+uniform float uHeat[32]; uniform float uHeatR[32]; uniform vec4 uBad[4]; varying float vRx; uniform sampler2D uId; uniform sampler2D uMask; uniform float uGlow; uniform float uPick; uniform vec3 uMain; uniform vec3 uHelp; uniform float uGlu; uniform vec2 uHip; varying float vBk; varying float vSd;
 float heatAt(vec2 uv){ vec2 s=vec2(1024.0), p=uv*s-0.5, f=fract(p), b=(floor(p)+0.5)/s; vec2 e=vec2(1.0/s.x,0.0);
   int a0=int(texture2D(uId,b).r*255.0/8.0+0.5), a1=int(texture2D(uId,b+e.xy).r*255.0/8.0+0.5), a2=int(texture2D(uId,b+e.yx).r*255.0/8.0+0.5), a3=int(texture2D(uId,b+e.xx).r*255.0/8.0+0.5);
-  return mix(mix(uHeat[a0],uHeat[a1],f.x),mix(uHeat[a2],uHeat[a3],f.x),f.y); }
+  return vRx>0.0 ? mix(mix(uHeat[a0],uHeat[a1],f.x),mix(uHeat[a2],uHeat[a3],f.x),f.y) : mix(mix(uHeatR[a0],uHeatR[a1],f.x),mix(uHeatR[a2],uHeatR[a3],f.x),f.y); }
 `;
 // A muscular man drawn in graphite: near white where the light falls, soft greys as the form turns away, dark in the valleys
 // between the muscles. The drawing (valleys, ridges, strokes) is baked in body_c; here the light goes through a steep tone curve.
 // Only the muscles that work are red: clear red for the main ones, salmon for the helpers, with the same drawing over them.
 export function bodyMaterial(tex, opt = {}) {
   const m = new T.MeshLambertMaterial({ map: tex.c, normalMap: tex.n, normalScale: new T.Vector2(1, 1), ...opt });
-  const u = m.userData.u = { uHeat: { value: new Float32Array(32) }, uId: { value: tex.id }, uMask: { value: tex.m }, uGlow: { value: 1 }, uPick: { value: -1 }, uGlu: { value: GROUPS.indexOf('glutes') }, uHip: { value: new T.Vector2(GROUPS.indexOf('abductors'), GROUPS.indexOf('hipflex')) }, uMain: { value: new T.Vector3(.90, .13, .075) }, uHelp: { value: new T.Vector3(.965, .56, .49) } };
+  const u = m.userData.u = { uHeat: { value: new Float32Array(32) }, uHeatR: { value: new Float32Array(32) }, uBad: { value: [0, 1, 2, 3].map(() => new T.Vector4()) }, uId: { value: tex.id }, uMask: { value: tex.m }, uGlow: { value: 1 }, uPick: { value: -1 }, uGlu: { value: GROUPS.indexOf('glutes') }, uHip: { value: new T.Vector2(GROUPS.indexOf('abductors'), GROUPS.indexOf('hipflex')) }, uMain: { value: new T.Vector3(.90, .13, .075) }, uHelp: { value: new T.Vector3(.965, .56, .49) } };
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vBk; varying float vSd;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvBk=smoothstep(0.10,0.62,-normal.z); vSd=smoothstep(0.08,0.45,abs(normal.x));');
+    Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vBk; varying float vSd; varying float vRx;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRx=position.x; vBk=smoothstep(0.10,0.62,-normal.z); vSd=smoothstep(0.08,0.45,abs(normal.x));');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + HEAT)
       .replace('#include <map_fragment>', 'float F=texture2D(map,vMapUv).r; diffuseColor.rgb=vec3(1.0);')
       .replace('#include <opaque_fragment>', `
@@ -36,7 +36,11 @@ export function bodyMaterial(tex, opt = {}) {
         // the shorts stay black; only the glutes (at the back), the outer hips (at the side) and the hip flexors (in front) shine through as dark red
         float gi=floor(idk.r*255.0/8.0+0.5), glu=abs(gi-uGlu)<0.5?vBk:abs(gi-uHip.x)<0.5?max(vSd,vBk):abs(gi-uHip.y)<0.5?1.0-vBk:0.0; float cl=smoothstep(0.25,0.75,cloth); on=mix(on,smoothstep(0.05,0.16,ht)*glu*mix(0.42,0.95,smoothstep(0.42,0.70,ht)),cl);
         float tr=mix(t,mix(0.30,0.96,smoothstep(0.04,0.30,t)),cloth); float dk=smoothstep(0.06,0.90,tr); vec3 rc=mix(red*vec3(0.20,0.10,0.10),red,dk)*(0.92+0.34*(mk.b-0.5)); rc=mix(rc,mix(red,vec3(1.0,0.86,0.80),0.72),smoothstep(0.80,1.0,tr)*(0.30+0.70*mk.g)*0.85*(1.0-cloth)); // white light on the ridges
-        rc=mix(rc,red*(0.46+1.2*t),cl); col=mix(col,rc,on); col*=uGlow; outgoingLight=pow(clamp(col,0.0,1.0),vec3(2.2));
+        rc=mix(rc,red*((abs(gi-uGlu)<0.5?0.46:0.80)+1.2*t),cl); col=mix(col,rc,on);
+        // a wrong place in a wrong form: blue, never red, with a clear edge
+        float bad=0.0, ring=0.0; for(int i=0;i<4;i++){ if(uBad[i].w>0.0){ float d=length(-vViewPosition-uBad[i].xyz)/uBad[i].w; bad=max(bad,1.0-smoothstep(0.90,1.0,d)); ring=max(ring,smoothstep(0.80,0.88,d)*(1.0-smoothstep(0.94,1.0,d))); } }
+        col=mix(col,mix(vec3(0.03,0.16,0.62),vec3(0.36,0.66,1.0),smoothstep(0.05,0.85,mix(t,0.35+t,cl))),bad*0.92); col=mix(col,vec3(0.02,0.20,0.80),ring);
+        col*=uGlow; outgoingLight=pow(clamp(col,0.0,1.0),vec3(2.2));
         #include <opaque_fragment>`);
   };
   return m;
@@ -65,7 +69,10 @@ export class Figure {
     this.outMat = outlineMaterial(); const o = this.outline = new T.SkinnedMesh(g, this.outMat); o.bindMode = T.DetachedBindMode; o.bind(sk, new T.Matrix4()); o.frustumCulled = false; o.boundingSphere = g.boundingSphere; o.boundingBox = m.boundingBox; m.add(o); this.rig.finish(); this.sync();
   }
   sync() { this.sk.boneMatrices.set(this.rig.mat); if (!this.sk.boneTexture) this.sk.computeBoneTexture(); this.sk.boneTexture.image.data.set(this.rig.mat); this.sk.boneTexture.needsUpdate = true; }
-  heat(map) { const h = this.mat.userData.u.uHeat.value; h.fill(0); for (const k in map) { const i = GROUPS.indexOf(k); if (i > 0) h[i] = map[k]; } }
+  // map = red for each group; other = the same for the figure's right half, where that is different (one-arm and one-leg exercises)
+  heat(map, other = map) { for (const [u, m] of [['uHeat', map], ['uHeatR', other]]) { const h = this.mat.userData.u[u].value; h.fill(0); for (const k in m) { const i = GROUPS.indexOf(k); if (i > 0) h[i] = m[k]; } } }
+  // up to four wrong places: [point in the world, radius in metres]
+  bad(list, cam) { const B = this.mat.userData.u.uBad.value; B.forEach((v, i) => { const q = list[i]; if (!q) { v.set(0, 0, 0, 0); return; } const p = q[0].clone().applyMatrix4(cam.matrixWorldInverse); v.set(p.x, p.y, p.z, q[1]); }); }
   pick(name) { this.mat.userData.u.uPick.value = name ? GROUPS.indexOf(name) : -1; }
   // where every vertex is now (for tapping a muscle, and for the clearance tests)
   skinned() {

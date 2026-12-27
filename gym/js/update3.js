@@ -1,5 +1,5 @@
 // Everything of update 3 in one place. With UPDATE3 = false nothing of it can be seen or opened: every line is empty, every address leads back to Today
-export const UPDATE3 = false;
+export const UPDATE3 = true;
 import machines from './machines.js';
 import film, { count as videos, clear as wipe } from './film.js';
 import strong from './strong.js';

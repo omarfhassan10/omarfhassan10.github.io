@@ -118,7 +118,7 @@ export class Stage {
   calm() { if (this.puff) this.scene.remove(this.puff.o); this.puff = null; this.flash = 0; }
   uAt(ph) { return this.at(ph).u; }
   // one rep = go to the far end, wait, come back, wait
-  at(ph) { const t = this.ex.tempo, tot = t[0] + t[1] + t[2] + t[3]; let x = (ph % 1) * tot; const f = this.move.first; let u, seg; if (x < t[0]) { u = ease(x / t[0]); seg = 0; } else if ((x -= t[0]) < t[1]) { u = 1; seg = 1; } else if ((x -= t[1]) < t[2]) { u = 1 - ease(x / t[2]); seg = 2; } else { u = 0; seg = 3; } if (f) u = 1 - u; const rising = seg === 0 ? !f : seg === 2 ? !!f : null, lift = rising === null ? 0 : rising === (this.ex.lift > 0) ? 1 : -1; return { u, seg, lift }; }
+  at(ph) { const t = this.ex.tempo, tot = t[0] + t[1] + t[2] + t[3]; let x = (ph % 1) * tot; const f = this.move.first; let u, seg; if (x < t[0]) { u = ease(x / t[0]); seg = 0; } else if ((x -= t[0]) < t[1]) { u = 1; seg = 1; } else if ((x -= t[1]) < t[2]) { u = 1 - ease(x / t[2]); seg = 2; } else { u = 0; seg = 3; } if (f) u = 1 - u; const rising = seg === 0 ? !f : seg === 2 ? !!f : null, lift = rising === null ? 0 : rising === (this.ex.lift > 0) ? 1 : -1; return { u: clamp(u, 0, 1), seg, lift }; /* a rounding error at the end of a rep (-7e-16) must not reach the body */ }
   // the body and what it holds at one point of the rep; a wrong form changes the right one on the way
   place(u) { const b = this.body, w = this.wrong; b.start(); b.r.mod = w ? w.mod(u, this.wk, b.r) : null; const U = b.r.mod?.u ?? u; this.move.pose(b, U); b.r.mod = b.r.mod?.after ? (b.r.mod.after(b, U), null) : null; b.r.finish(); }
   // the word "Mistake" beside the wrong place, on the side with more room

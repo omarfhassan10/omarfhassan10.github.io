@@ -11,7 +11,7 @@ import * as Co from './conditions.js';
 import { whyBox } from './sheet.js';
 const TONE = [0, .3, .45, .62, .8, 1], low = id => lowName(EX[id]);
 export default (X, Two) => {
-  const M = X.M, S = () => X.S().sessions, level = () => C.levelNow(S(), M().level), opts = () => ({ now: Date.now(), level: level(), have: Two.gym.kit(), hurts: Two.adjust.hurts() }), rec = o => o && typeof o === 'object' && !Array.isArray(o) ? o : {};
+  const M = X.M, S = () => X.S().sessions, level = () => C.levelNow(S(), M().level), opts = () => ({ now: Date.now(), unit: X.unit(), level: level(), have: Two.gym.kit(), hurts: Two.adjust.hurts() }), rec = o => o && typeof o === 'object' && !Array.isArray(o) ? o : {};
   // ---- the man: trained in the last 7 days, or stronger since the start
   let mode = 0, G = null; const grown = () => G = St.grown(S(), opts()), back = () => { const y = scrollY; X.render(1); scrollTo(0, y); };
   const swt = () => `<div class="seg" role="group" aria-label="What the figure shows" style="margin-top:16px"><button data-a="strong0" aria-pressed="${!mode}">Trained</button><button data-a="strong1" aria-pressed="${!!mode}">Stronger</button></div>`;
@@ -26,10 +26,10 @@ export default (X, Two) => {
   // ---- one side of the body gets far less than the other
   function bal() {
     if (mode || Object.values(rec(M().balq)).some(t => Date.now() - t < 7 * C.DAY)) return ''; /* one answer is enough for a week */ const p = X.planOf(M().plan), b = balance(S(), { ...opts(), range: M().range ? { lo: M().range[0], hi: M().range[1] } : undefined, plan: p, quiet: rec(M().balq) }); if (!b) return '';
-    return `<details class="coach balc"><summary>${esc(b.say)}</summary><div class="in"><div class="two"><button class="btn" data-a="baladd" data-id="${esc(b.add)}">Add ${esc(low(b.add))}</button><button class="btn" data-a="balno" data-k="${esc(b.k)}">I want it like this</button></div>${whyBox('f-ratio')}</div></details>`;
+    return `<details class="coach balc"><summary>${esc(b.say)}</summary><div class="in"><div class="two"><button class="btn" data-a="baladd" data-id="${esc(b.add)}">${X.active() || p ? `Add ${esc(low(b.add))}` : `Start a workout with ${esc(low(b.add))}`}</button><button class="btn" data-a="balno" data-k="${esc(b.k)}">I want it like this</button></div>${whyBox('f-ratio')}</div></details>`;
   }
   // ---- "Not getting stronger?"
-  let asked = ''; const tries = () => rec(M().stuck), of = id => { const r = tries()[id]; return r && typeof r === 'object' && r.id === id && r.t0 > 0 ? r : null; };
+  let asked = ''; const tries = () => rec(M().stuck), of = id => { const r = tries()[id]; return r && typeof r === 'object' && r.id === id && typeof r.t0 === 'number' && r.t0 > 0 && r.t0 < Date.now() + C.DAY ? r : null; };
   const goal = () => rec(M().make).goal, look = (id, a) => Sk.check(S(), id, { ...opts(), goal: goal(), asked: a });
   function stuck(e, n) {
     if (!n || !Sk.line(S(), e.id).kind) return ''; const r = of(e.id), wrap = h => `<div class="stk">${h}</div>`;
@@ -41,7 +41,7 @@ export default (X, Two) => {
   const seen = new Map(); function coach(e) { const s = X.active(); if (!s) return ''; const k = s.id + e.id; if (!seen.has(k)) { if (seen.size > 40) seen.clear(); const c = of(e.id) ? null : look(e.id, false); seen.set(k, c?.state === 'stuck' && c.change ? `<p>${esc(c.say)} ${esc(c.change.say)}</p>` : ''); } return seen.get(k); }
   // ---- time of day, rest days, place in the workout
   function conditions() {
-    const now = Date.now(), prev = M().cond && typeof M().cond === 'object' && Array.isArray(M().cond.Q) && M().cond.t > 0 ? M().cond : null, fresh = Co.look(S(), { now, prev }), due = Co.due(prev, now); if (due && fresh.Q.some(q => q.state !== 'few')) setTimeout(() => Db.setMeta({ cond: { t: fresh.t, Q: fresh.Q.map(q => ({ k: q.k, state: q.state, d: q.d ?? null, say: q.say })) } }), 0);
+    const now = Date.now(), prev = M().cond && typeof M().cond === 'object' && Array.isArray(M().cond.Q) && M().cond.t > 0 ? M().cond : null, fresh = Co.look(S(), { now, prev }), due = Co.due(prev, now, S()); if (due && fresh.Q.some(q => q.state !== 'few')) setTimeout(() => Db.setMeta({ cond: { t: fresh.t, Q: fresh.Q.map(q => ({ k: q.k, state: q.state, d: q.d ?? null, say: q.say })) } }), 0);
     const T = { time: 'Time of day', rest: 'Rest days before', place: 'Place in the workout' }, Q = fresh.Q.map(q => { const o = !due && q.state !== 'few' && prev.Q.find(z => z?.k === q.k && ['clear', 'soon', 'none'].includes(z.state)); return o ? { ...q, say: String(o.say) } : q; });
     return `<h3 style="margin-top:24px">Best conditions</h3><ul class="list">${Q.map(q => `<li style="padding:10px 0"><p class="lab">${T[q.k]}${q.lift && EX[q.lift] ? `, ${esc(low(q.lift))}` : ''}</p><p>${esc(q.say)}</p></li>`).join('')}</ul>${whyBox('conditions')}`;
   }

@@ -10,7 +10,7 @@ import { EX, NAMES, main } from './catalog.js';
 import { pattern } from './pattern.js';
 import { num, why, EVIDENCE } from './evidence.js';
 import { mistakes } from './mistakes.js';
-import { nearest } from './kit.js';
+import { nearest, simple } from './kit.js';
 import { allowed } from './joints.js';
 const is = re => e => re.test(e.id), pat = (...p) => e => p.includes(pattern(e)), bar = e => /^(barbell|smith)$/.test(e.kind), flat = e => pattern(e) === 'press' && /bench-press|push-up/.test(e.id) && !/close|diamond|narrow|incline|decline|one-arm|single-arm|band/.test(e.id);
 // row of the table, which exercises, which muscles, kind, words. The rows are in the order of data.pairs, so the test can compare them
@@ -30,9 +30,9 @@ const row = (e, g) => T.find(r => r[2].includes(g) && r[1](e)); export const lis
 const LIGHT = 'Use a lighter weight, go slowly and think of the muscle.';
 export function ask(id, g, o = {}) {
   if (o.pain) return { kind: 'pain' }; const e = EX[id], r = row(e, g), M = mistakes(id) || [], mistake = (FIT[g] || []).find(n => M.some(m => m[0] === n)) || null, src = why('g-table'), target = main(e)[0];
-  if (r) return { kind: r[3], say: `${r[3] === 'normal' ? 'That is normal.' : 'That is a normal helper.'} ${r[4]}`, why: src.text, by: src.by, tips: target && !main(e).includes(g) ? [LIGHT] : [], mistake, other: main(e).includes(g) ? null : less(e, g, o) };
+  if (r) return { kind: r[3], say: `${r[3] === 'normal' ? 'That is normal.' : 'That is a normal helper.'} ${r[4]}`, why: src.text, by: src.by, tips: target && !main(e).includes(g) && r[3] !== 'normal' ? [LIGHT] : [], mistake, other: main(e).includes(g) ? null : less(e, g, o) };
   if (main(e).includes(g)) return { kind: 'main', say: `This exercise trains your ${NAMES[g].toLowerCase()}.`, tips: [], mistake: null, other: null };
   return { kind: 'none', say: 'There is no checked answer for this place. A feeling is a hint, not proof.', tips: [LIGHT], mistake, other: less(e, g, o) };
 }
 // an exercise for the same main muscle where the tapped muscle works less
-function less(e, g, o) { const was = e.work[g] || 0; if (!was) return null; const L = nearest(e, o.have ?? null, { n: 20, ok: x => allowed(x, o.hurts) && (!x.hard || e.hard) && (x.work[g] || 0) <= was - .2 && main(x).includes(main(e)[0]) }).map(x => x.id || x.e?.id || x); return L[0] || null; }
+function less(e, g, o) { const was = e.work[g] || 0; if (!was) return null; const L = nearest(e, o.have ?? null, { n: 20, ok: x => allowed(x, o.hurts) && !x.hard && simple(x, e) && pattern(x) === pattern(e) && (x.work[g] || 0) <= was - .2 && main(x).includes(main(e)[0]) }).map(x => x.id || x.e?.id || x); return L[0] || null; }

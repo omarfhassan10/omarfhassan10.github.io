@@ -27,5 +27,5 @@ export default (X, Two) => {
   }
   const line = () => `<a class="item hurtl" href="#/machines"><h3 class="g">Find a machine by its picture</h3>${icon('next')}</a>`;
   return { views: { machines: list, machine: () => one(X.route()[1]) }, line, figure: id => { const k = piece(id), a = k && shown(k); return !!(a && (a.anim || a.like)); },
-    acts: { machall(b) { all = b.dataset.id; const y = scrollY; X.render(1); scrollTo(0, y); }, machadd(b) { const id = b.dataset.id; if (!EX[id]) return; if (X.active()) return X.acts('addnow', b); const u = Two.adjust.more(id); if (!u) return X.acts('addnow', b); X.leave('#/'); toast(`${EX[id].name} added to ${u.name}`, 'Undo', () => { u.undo(); X.render(1); }); } } };
+    acts: { machall(b) { all = b.dataset.id; const y = scrollY; X.render(1); scrollTo(0, y); }, machadd(b) { const id = b.dataset.id; if (!EX[id]) return; if (X.active()) return X.acts('addnow', b); Two.pain.before(id, () => { const u = Two.adjust.more(id); if (!u) return X.acts('addnow', b); X.leave('#/'); toast(`${EX[id].name} added to ${u.name}`, 'Undo', () => { u.undo(); X.render(1); }); }); } } };
 };

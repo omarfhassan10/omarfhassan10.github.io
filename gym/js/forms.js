@@ -1,14 +1,14 @@
 // "Right way" and "Common mistakes" on the exercise page. The words come from mistakes.js, the wrong movement from wrong.js through the 3D view.
 import { $, $$, esc, reduced } from './ui.js';
 import { mistakes } from './mistakes.js';
-import { EX } from './catalog.js';
+import { EX, lowName } from './catalog.js';
 import { LIBRARY } from './library.js';
 import { ANIM } from './animated.js';
 function tag(G) { if (G && !G.markEl) { const d = document.createElement('div'); d.className = 'badtag'; d.textContent = 'Mistake'; d.setAttribute('aria-hidden', 'true'); ($('#over') || G.host).append(d); G.markEl = d; } }
 // one line under the name: what makes a close variation different, and why some muscles show only a little red
 const DEEP = { cuff: 'The main muscles are small and lie deep around the shoulder blade, so only a little red shows.', hipflex: 'The main muscle lies deep at the front of the hip, so only a little red shows.' };
 export function about(e) {
-  if (!e.anim) return ''; const L = []; if (e.note) { const b = EX[LIBRARY.find(x => x.id === e.id)?.like] || EX[ANIM[e.id]?.base]; if (b && b.id !== e.id) L.push(`A variation of the <a href="#/exercise/${b.id}">${esc(b.name.charAt(0).toLowerCase() + b.name.slice(1))}</a>. ${esc(e.note)}`); }
+  if (!e.anim) return ''; const L = []; if (e.note) { const b = EX[LIBRARY.find(x => x.id === e.id)?.like] || EX[ANIM[e.id]?.base]; if (b && b.id !== e.id) L.push(`A variation of the <a href="#/exercise/${b.id}">${esc(lowName(b))}</a>. ${esc(e.note)}`); }
   const m = Object.entries(e.work || {}).sort((a, b) => b[1] - a[1])[0]?.[0]; if (e.id === 'cable-internal-rotation') L.push('The main muscle lies deep, on the front of the shoulder blade. The picture can only show the muscles around it.'); else if (DEEP[m]) L.push(DEEP[m]); return L.map(t => `<p class="note">${t}</p>`).join('');
 }
 // right = the words for the right way. They step aside while a mistake is shown

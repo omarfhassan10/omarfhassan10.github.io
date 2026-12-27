@@ -1,0 +1,115 @@
+/* Update 2: sheets, my gym, sore places, questions, numbers. Colours and sizes come from style.css */
+dialog.sheet { touch-action: auto; max-width: 520px; max-height: min(86svh, 760px); width: 100%; margin: auto auto 0; padding: 0; border-radius: 22px 22px 0 0; overflow: hidden; flex-direction: column; }
+dialog.sheet[open] { display: flex; animation: up .2s ease-out; }
+@keyframes up { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+.shead { position: relative; display: flex; align-items: center; gap: 6px; padding: 18px 10px 6px 20px; flex: none; touch-action: none; }
+.shead i { position: absolute; left: 50%; top: 8px; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: var(--soft); }
+.shead h2 { flex: 1; min-width: 0; }
+.shead [data-sback] { margin-left: -12px; }
+.sbody { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 20px 20px; }
+.sfoot { flex: none; padding: 10px 20px calc(16px + env(safe-area-inset-bottom)); border-top: 1px solid var(--hl); }
+.sfoot .btn { min-height: 54px; flex: none; }
+.sbody:last-child { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+dialog.sheet p { margin-top: 0; color: inherit; }
+dialog.sheet .note, dialog.sheet .item p, dialog.sheet .soft { color: var(--t2); }
+.splace { padding: 14px 0 4px; border-top: 1px solid var(--hl); }
+.splace .seg { margin-top: 8px; }
+.why { margin-top: 10px; }
+.why summary { font-size: 14px; font-weight: 500; color: var(--t2); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; min-height: 44px; }
+.why summary::after { display: none; }
+.why p { font-size: 14.5px; line-height: 1.45; }
+.why .note { margin: 6px 0 4px !important; }
+.btn.sm { min-height: 44px; padding: 4px 14px; border-radius: 10px; font-size: 14px; position: relative; }
+.adj { display: flex; align-items: center; gap: 12px; min-height: 44px; margin-bottom: 2px; }
+.adj .lab { flex: 1; min-width: 0; margin: 0 !important; }
+.adj .link { min-height: 44px; min-width: 44px; margin: -4px 0; font-size: 14px; }
+.newrep .nl { flex: 1; min-height: 48px; font-weight: 560; }
+.answers { display: grid; gap: 10px; margin-top: 20px; }
+.answers > * { display: flex; align-items: center; min-height: 60px; padding: 10px 18px; border-radius: 14px; background: var(--ct); font-weight: 560; font-size: 17px; text-decoration: none; }
+.answers [aria-pressed=true] { background: var(--btn); color: var(--bt); }
+.answers.grid { grid-template-columns: repeat(var(--n, 3), 1fr); }
+.answers.grid > * { justify-content: center; min-height: 76px; font-size: 22px; font-weight: 620; }
+.link.skip { display: flex; align-items: center; justify-content: center; margin-top: 12px; font-size: 15px; color: var(--t2); }
+.signs { margin-top: 8px; }
+.signs li { padding: 11px 0; border-top: 1px solid var(--hl); line-height: 1.4; }
+.signs li:first-child { border-top: 0; }
+/* my gym */
+.kts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+.kt { position: relative; display: flex; flex-direction: column; border-radius: 14px; background: var(--stage); padding: 8px 8px 10px; text-align: center; font-size: 13.5px; font-weight: 530; line-height: 1.25; }
+.kt img { width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; }
+.kt span { margin: auto; }
+.kt .ck { position: absolute; right: 7px; top: 7px; width: 24px; height: 24px; background: var(--bg); }
+.kt[aria-pressed=true] .ck { background: var(--btn); border-color: var(--btn); color: var(--bt); }
+.kt[aria-pressed=false] img { opacity: .5; }
+.kt[aria-pressed=false] span { color: var(--t2); }
+/* the man with places to tap */
+body.hurt { --sh: clamp(250px, 46svh, 460px); }
+.spots { position: absolute; inset: 0; pointer-events: none; overflow: hidden; overflow: clip; }
+.spots button { position: absolute; left: 0; top: 0; width: 44px; height: 44px; pointer-events: auto; }
+.spots button::after { content: ''; position: absolute; left: 14px; top: 14px; width: 16px; height: 16px; border-radius: 50%; background: var(--bg); border: 2px solid var(--ink); box-shadow: 0 0 0 3px rgb(255 255 255 / .55); }
+html[data-theme=dark] .spots button::after { box-shadow: 0 0 0 3px rgb(0 0 0 / .35); }
+.spots .on::after { background: var(--ink); left: 10px; top: 10px; width: 24px; height: 24px; }
+/* minutes in the head of the workout */
+#top .bar .tmin { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 44px; margin: -12px 0 -14px; padding: 0 12px; color: var(--t2); font-size: 13px; }
+.tmin svg { width: 12px; height: 12px; }
+/* numbers */
+.np > .line h2 { flex: 1; }
+.more { font-weight: 560; color: var(--ink) !important; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; padding: 13px 0; margin: -13px 0; min-width: 44px; }
+.npe { margin-top: 20px; align-self: flex-start; font-size: 14px; color: var(--t2); }
+.np .pickh h2 { font-size: 16px; font-weight: 560; }
+.nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 12px; margin-top: 16px; }
+.np .nums { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 12px; }
+.nums .how { display: block; width: 100%; min-height: 44px; }
+.nums strong { display: block; font-size: 24px; font-weight: 620; line-height: 1.15; letter-spacing: -.02em; }
+.nums span, .nums small { display: block; font-size: 13.5px; color: var(--t2); }
+.how { min-height: 44px; margin: -11px 0; font-weight: inherit; }
+.line .how, td .how, th .how, h3 .how { text-decoration: underline; text-decoration-style: dotted; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.nums .how { margin: 0; }
+.chart .co { fill: var(--soft); } .chart .co.now { fill: var(--ink); }
+.bars.st li > * { display: grid; grid-template-columns: 136px 1fr 48px; align-items: center; min-height: 34px; font-size: 15px; text-decoration: none; }
+.bars.st.tap li > * { min-height: 44px; }
+.bars.st .track::before { display: none; }
+.cl2 { margin-top: 10px; } .cl2 .ds span { aspect-ratio: auto; height: 38px; } .cl2 h3 { color: var(--ink); }
+.notin { white-space: nowrap; }
+@media (max-width: 374px) { .kts { grid-template-columns: repeat(2, minmax(0, 1fr)); } .bars.st li > * { grid-template-columns: 112px 1fr 46px; } .nums strong { font-size: 21px; } }
+@media (min-width: 900px), (min-width: 600px) and (max-height: 500px) { dialog.sheet { margin: auto; border-radius: 22px; max-width: 480px; } body.hurt { --sh: calc(100svh - 32px); } .shead i { display: none; } .sfoot { padding-bottom: 16px; } }
+.item p.inst { text-wrap: pretty; }
+.skips { display: flex; justify-content: center; gap: 28px; }
+.hurtl { min-height: 52px; margin-top: 8px; border-bottom: 1px solid var(--hl); }
+.side1 .link { min-width: 44px; text-align: right; }
+.mine1 { font-size: 14px; color: var(--t2); margin-top: 4px; }
+td a { display: flex; align-items: center; min-height: 44px; margin: -12px 0; }
+.how { min-width: 44px; } .line > .how { text-align: right; } td .how { text-align: left; }
+#toast button { min-width: 44px; }
+/* a question: the answers lie where the thumb is */
+body.quest #nav { display: none; }
+body.quest #sheet { padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+body.quest #sheet:has(> .foot) { padding-bottom: 0; } body.quest .foot { bottom: 0; padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+.ask1 { margin-top: auto; padding-top: 20px; } .ask1 .answers { margin-top: 0; } .ask1 .chips { margin: 0; }
+.answers a:not([data-v]) { justify-content: flex-start; }
+@media (max-height: 620px) { .ask1 { padding-top: 12px; } .answers { gap: 7px; } .answers > * { min-height: 50px; padding: 6px 16px; font-size: 16px; } .answers.grid > * { min-height: 60px; } .ask1 .chips { gap: 6px; } .ask1 .pick { padding: 0 12px; } body.quest #sheet > h1 { margin-top: 6px; } }
+.spots span { position: absolute; top: 9px; left: 42px; white-space: nowrap; padding: 3px 9px; border-radius: 9px; background: var(--bg); font-size: 13.5px; font-weight: 560; box-shadow: var(--shade); }
+.spots span.lf { left: auto; right: 42px; }
+.next > p + .big, .next > p + .btn { margin-bottom: 14px; }
+@media (max-width: 374px) { .plts { grid-template-columns: repeat(5, 44px) !important; gap: 8px !important; justify-content: space-between; } }
+@media (min-width: 900px), (min-width: 600px) and (max-height: 500px) { body.quest #nav { display: flex; } .ask1 { margin-top: 20px; padding-top: 0; } }
+.mine2 { display: inline; } @media (max-width: 374px) { .mine2 { display: none; } }
+/* a notice never lies on the main button */
+body.low:has(#sheet > .foot) #toast { bottom: calc(var(--nav) + 88px); } body.quest:has(#sheet > .foot) #toast { bottom: 100px; }
+.link.skip { min-width: 44px; }
+/* a very low screen: the name of the workout is always there above the button */
+@media (max-height: 620px) and (max-width: 599px) { body.home { --sh: calc(172px + var(--grow, 0px)); } body.home .stats { gap: 4px; } body.home .stats strong { font-size: 24px; } body.home .stats em { font-size: 17px; } body.home .stats span { margin-top: 0; font-size: 13px; } body.home #sheet > :first-child { margin-top: 12px; } }
+@media (max-width: 374px) { dialog.sheet .item .thumb { display: none; } .seg button { padding-left: 4px; padding-right: 4px; font-size: 14px; white-space: nowrap; } }
+/* black rubber, straps and ropes would be lost on the dark ground */
+html[data-theme=dark] :is(.kt img, .kpic, .kside img) { filter: contrast(.65) brightness(1.25); }
+/* long names of places stay inside their button */
+.splace .seg button { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+/* a wide chart is a bigger picture of the same drawing: its letters stay as big as the text around it */
+.chart { container-type: inline-size; } @container (min-width: 440px) { .chart text { font-size: 10px; } .chart .lab { font-size: 10.4px; } } @container (min-width: 540px) { .chart text { font-size: 7.9px; } .chart .lab { font-size: 8.3px; stroke-width: 3px; } } @container (min-width: 660px) { .chart text { font-size: 6.5px; } .chart .lab { font-size: 6.8px; stroke-width: 2.5px; } }
+/* without 3D the sentence stands under the numbers, not over them */
+body.home #nogl, body.prg #nogl { top: auto; bottom: 14px; transform: none; font-size: 13.5px; }
+/* sideways the message is not wider than the figure beside the text */
+@media (min-width: 900px), (min-width: 600px) and (max-height: 500px) { #toast, body.go #toast, body.run #toast, body.look #toast, body.phot #toast, body.low #toast { max-width: min(420px, calc(100vw - var(--rail) - var(--col) - 56px)); } }
+dialog.sheet:focus { outline: none; }
+/* a page without "Right way": the text keeps its distance from the line above */
+#forms:empty + #right { margin-top: 14px; }

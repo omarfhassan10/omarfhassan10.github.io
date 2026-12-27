@@ -21,10 +21,10 @@ export function rested(sessions, now = Date.now()) {
 // level of one lift: every 5% above the first day is one level. Only ever compared with his own start.
 export function level(sessions, id) {
   const e = EX[id]; if (!e || e.cardio || e.quiet || e.assist || e.dist) return null; const H = C.history(sessions, id); if (H.length < 2) return null;
-  const val = h => e.time ? Math.max(...h.sets.map(s => s.r)) : C.best(h.sets) || (C.topWeight(h.sets) ? 0 : Math.max(...h.sets.map(s => s.r))); const kind = h => e.time ? 't' : C.best(h.sets) ? 'w' : C.topWeight(h.sets) ? '' : 'r', L = H.slice().reverse(), a = L.find(h => val(h) > 0); if (!a) return null;
+  const val = h => e.time ? Math.max(...h.sets.map(s => s.r)) : C.bestRec(h.sets) || (C.topWeight(h.sets) ? 0 : Math.max(...h.sets.map(s => s.r))); const kind = h => e.time ? 't' : C.bestRec(h.sets) ? 'w' : C.topWeight(h.sets) ? '' : 'r', L = H.slice().reverse(), a = L.find(h => val(h) > 0); if (!a) return null;
   const k = kind(a), v0 = val(a), v = Math.max(...L.filter(h => kind(h) === k).map(val)), up = Math.max(0, v / v0 - 1), n = 1 + Math.floor(up / .05 + 1e-6), next = v0 * (1 + n * .05); return { n, up: Math.round(up * 100), into: (up - (n - 1) * .05) / .05, next, k };
 }
-export const levelLine = (l, unit) => !l ? '' : `${l.up ? `${l.up}% stronger than your first time.` : 'This is your start.'} Next level at ${l.k === 'r' ? Math.ceil(l.next) + ' reps' : l.k === 't' ? Math.ceil(l.next) + ' seconds' : C.fmt(Math.ceil(l.next * 2) / 2) + ' ' + unit + ' estimated max'}.`;
+export const levelLine = (l, unit) => !l ? '' : `${l.up ? `Your best is ${l.up}% above your first time.` : 'This is your start.'} Next level at ${l.k === 'r' ? Math.ceil(l.next) + ' reps' : l.k === 't' ? Math.ceil(l.next) + ' seconds' : l.n * 5 + '%'}.`;
 // a picture of the workout, made on this device: the numbers at the left, the man on his grey panel at the right
 export async function card({ name, date, lines, body, foot }) {
   const W = 1080, H = 1350, c = document.createElement('canvas'), INK = '#14171b', T2 = '#626a75'; c.width = W; c.height = H; const g = c.getContext('2d'); try { await Promise.all(['640 60px Archivo', '400 34px Archivo'].map(f => document.fonts.load(f))); } catch { }

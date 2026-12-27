@@ -1,0 +1,2 @@
+// how long a workout really was. One that stayed open for hours or days: long gaps between sets do not count
+export const lasted = s => { const z = s.t1 || Date.now(); if (z - s.t0 <= 4 * 36e5) return Math.max(0, z - s.t0); const T = [s.t0, ...s.ex.flatMap(e => e.sets.filter(q => !q.x).map(q => q.t)).filter(t => t > s.t0 && t < z).sort((a, b) => a - b), z]; let n = 0; for (let i = 1; i < T.length; i++) n += T[i] - T[i - 1] > 54e5 ? 18e4 : T[i] - T[i - 1]; return n; };

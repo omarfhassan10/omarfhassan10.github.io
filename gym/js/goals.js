@@ -1,6 +1,7 @@
 // Goals with a date: his own line, the line to the goal, and one plain sentence about them.
-import { EX } from './catalog.js';
+import { EX, lowName } from './catalog.js';
 import * as C from './coach.js';
+import { num, by } from './evidence.js';
 const DAY = C.DAY, WEEK = 7 * DAY, f = C.fmt;
 // what can be a goal for this exercise. The first one is the usual one
 export function kinds(e) { return !e || e.quiet || e.assist ? [] : e.cardio ? ['km'] : e.time ? ['time'] : e.dist ? ['dist'] : e.kind === 'body' || !e.step ? (e.step ? ['reps', 'weight'] : ['reps']) : ['weight']; }
@@ -13,21 +14,26 @@ export function value(g, sets) {
 }
 export const met = (g, s) => g.kind === 'weight' ? (s.w || 0) >= g.to - 1e-6 && s.r >= g.n : g.kind === 'km' ? (s.w || 0) >= g.to - 1e-6 : s.r >= g.to;
 export const line = (g, sessions) => C.history(sessions, g.ex).map(h => ({ t: h.t, v: value(g, h.sets), sets: h.sets })).filter(p => p.v > 0).reverse();
-// how fast people usually improve at best, for one week. A rule of thumb on the careful side, faster for somebody whose log is young
-export function pace(g, v, sessions, now = Date.now()) {
-  const T = Object.values(sessions).filter(s => !s.x && C.did(s)).map(s => s.t0), young = now - Math.min(now, ...T) < 182 * DAY; return g.kind === 'weight' ? Math.max(v * (young ? .015 : .0075), g.unit === 'lb' ? .6 : .25) : g.kind === 'reps' ? Math.max(young ? .75 : .5, v * .05) : g.kind === 'time' ? Math.max(3, v * .08) : Math.max(g.kind === 'km' ? .25 : 2, v * .1);
+// how much people gain at best in w weeks. Weights: a x ln(1 + weeks) percent, a by experience (training.json goal-pace). Reps, seconds, metres and km: no study, a rule of thumb of this app
+export const CFG = { level: undefined };
+const PACE = num('goal-pace').a, FAR = 104; // no date further away than two years
+export function gain(g, v, w, sessions, now = Date.now(), level = C.levelNow(sessions, CFG.level, now)) {
+  if (w <= 0) return 0; if (g.kind === 'weight' && C.isBody(EX[g.ex])) return w * (g.unit === 'lb' ? .6 : .25); /* extra weight on top of the body: percent would be wrong, so a rule of thumb too */ if (g.kind === 'weight') return v * by(PACE, level) / 100 * Math.log(1 + w); return w * (g.kind === 'reps' ? Math.max(.5, v * .05) : g.kind === 'time' ? Math.max(3, v * .08) : Math.max(g.kind === 'km' ? .25 : 2, v * .1));
 }
+export const pace = (g, v, sessions, now = Date.now()) => gain(g, v, 8, sessions, now) / 8; // a week, over the next 8 weeks
 export const now0 = P => { if (!P.length) return 0; const z = P[P.length - 1].t; return Math.max(...P.filter(p => z - p.t < 28 * DAY).map(p => p.v)); }; // the best of the last four weeks he trained it
-// his own speed a week, once four workouts over three weeks show one. If he really is faster than the rule, his own line wins
-function own(P) { const z = P[P.length - 1], Q = P.filter(p => z.t - p.t < 84 * DAY), a = Q[0]; return Q.length < 4 || z.t - a.t < 20 * DAY ? 0 : (now0(P) - a.v) / ((z.t - a.t) / WEEK); }
+// the person's own speed from the last 12 weeks, once 8 workouts over 6 weeks show one (the average of the first 3 against the last 3). It counts for as long ahead as it was seen, and flattens like the curve
+function own(P, w) { const z = P[P.length - 1], Q = P.filter(p => z.t - p.t < 84 * DAY), a = Q[0]; if (Q.length < 8 || z.t - a.t < 42 * DAY || w <= 0) return 0; const m = L => L.reduce((s, p) => s + p.v, 0) / 3, seen = (z.t - a.t) / WEEK, up = m(Q.slice(-3)) - m(Q.slice(0, 3)); return up <= 0 ? 0 : w <= seen ? up * w / seen : up * Math.log(1 + w) / Math.log(1 + seen); }
 // what the chart and the sentence need. state: empty, open (past the date), try, on, behind, fast
 export function look(g, sessions, now = Date.now()) {
-  const P = line(g, sessions), v = now0(P), from = g.from || P[0]?.v || 0, t0 = g.t0, span = Math.max(1, g.by - t0), want = Math.min(g.to, from + (g.to - from) * Math.max(0, now - t0) / span), left = Math.max(0, g.to - v), weeks = (g.by - now) / WEEK, best = Math.max(pace(g, v || from, sessions, now), Math.min(own(P), v * .03)), u = g.kind === 'weight' ? ' ' + g.unit : { reps: ' reps', time: ' seconds', dist: ' metres', km: ' km' }[g.kind], r = x => g.kind === 'weight' ? Math.round(x * 2) / 2 : g.kind === 'km' ? Math.round(x * 10) / 10 : Math.round(x);
-  const safe = now + Math.max(1, Math.ceil(left / best)) * WEEK, need = weeks > 0 ? left / weeks : Infinity, o = { P, v, from, want, need, safe, weeks }; if (!P.length) return { ...o, state: 'empty', say: `Do ${EX[g.ex].name.toLowerCase()} once in a workout. Then your line starts here.` };
-  if (left <= 0) return { ...o, state: 'try', say: g.kind === 'weight' ? `By the numbers you can do it now. Try ${goalText(g, g.unit)} on a fresh day${C.pins(EX[g.ex]) ? ', with safety bars or a spotter' : ''}.` : 'You are there. One set in a workout makes it count.' };
-  if (weeks <= 0) return { ...o, state: 'open', say: `The date has passed. You went from ${f(r(from))} to ${f(r(v))}${u}. Take a new date and keep going.` };
-  if (need > best * (now - t0 < 7 * DAY ? 1.02 : 1.35)) return { ...o, state: 'fast', say: `This is faster than most people can go. A safer date is ${date(safe)}.` };
-  const tol = Math.max((g.to - from) * .08, g.kind === 'weight' ? g.to * .015 : g.kind === 'km' ? .2 : g.kind === 'reps' ? .75 : g.to * .03); const per = r(need) || f(Math.round(need * 10) / 10), step = weeks < 1.5 ? `${f(r(left) || Math.round(left * 10) / 10)}${u} to go.` : `From here it takes about ${f(per)}${g.kind === 'reps' && per === 1 ? ' rep' : u} more a week.`;
+  const P = line(g, sessions), v = now0(P), from = g.from || P[0]?.v || 0, t0 = g.t0, span = Math.max(1, g.by - t0), want = Math.min(g.to, from + (g.to - from) * Math.max(0, now - t0) / span), left = Math.max(0, g.to - v), weeks = (g.by - now) / WEEK, level = C.levelNow(sessions, CFG.level, now), most = w => P.length ? Math.max(gain(g, v || from, w, sessions, now, level), own(P, w)) : 0, u = g.kind === 'weight' ? ' ' + g.unit : { reps: ' reps', time: ' seconds', dist: ' metres', km: ' km' }[g.kind], r = x => g.kind === 'weight' ? Math.round(x * 2) / 2 : g.kind === 'km' ? Math.round(x * 10) / 10 : Math.round(x);
+  const step1 = g.kind === 'weight' ? C.stepOf(EX[g.ex], g.unit) || 0 : 0; let sw = 1; while (sw < FAR && most(sw) < left) sw++; const safe = P.length && most(sw) < left ? 0 : now + sw * WEEK, reach = C.round(Math.floor((v + most(FAR)) / (C.stepOf(EX[g.ex], g.unit) || 1)) * (C.stepOf(EX[g.ex], g.unit) || 1), .25), need = weeks > 0 ? left / weeks : Infinity, o = { P, v, from, want, need, safe, weeks }; if (!P.length) return { ...o, state: 'empty', say: `Do ${lowName(EX[g.ex])} once in a workout. Then your line starts here.` };
+  if (left <= 0) return { ...o, state: 'try', say: g.kind === 'weight' ? `Your best estimate of the last 4 weeks is ${f(r(v))}${u}. So you may be close. Try ${goalText(g, g.unit)} on a fresh day${C.pins(EX[g.ex]) ? ', with safety bars or a spotter' : ''}.` : 'You are there. One set in a workout makes it count.' };
+  if (weeks <= 0) return { ...o, state: 'open', say: `The date has passed. You went from ${f(r(from))} to ${f(r(v))}${u}. Choose a new date.` };
+  const z = P[P.length - 1].t; if (g.kind === 'weight' && !P.some(p => z - p.t < 28 * DAY && p.sets.some(s => C.orm(s.w, s.r) > 0))) return { ...o, state: 'blind', say: 'Do a set with 10 reps or fewer. Then your max can be estimated.' };
+  if (left > Math.max(most(weeks) * 1.02, step1)) return { ...o, state: 'fast', say: safe ? `This is ${g.kind === 'weight' ? 'faster than most people were in studies' : 'a lot for this time'}. A safer date is ${date(safe)}.` : `This is more than most people gain in two years. Set a smaller goal first, for example ${f(reach)}${u}.` };
+  const tol = Math.max((g.to - from) * .08, g.kind === 'weight' ? g.to * .015 : g.kind === 'km' ? .2 : g.kind === 'reps' ? .75 : g.to * .03); const per = r(need), step = C.one(weeks < 1.5 || !per ? `${f(r(left) || Math.round(left * 10) / 10)}${u} to go.` : `From here it takes about ${f(per)}${u} more a week.`);
+  if (g.kind === 'weight') { let b = P[0]; for (const p of P) if (p.v > b.v * 1.0001) b = p; const w = Math.floor((now - b.t) / WEEK); if (w >= by(num('plateau').weeks, level) && P.filter(p => p.t > b.t).length >= num('plateau').workouts) return { ...o, state: 'behind', say: `No higher estimate for ${w} weeks. ${step}` }; }
   return v >= want - tol ? { ...o, state: 'on', say: `On track. ${step}` } : { ...o, state: 'behind', say: `A bit behind the line. ${step}` };
 }
 export const date = (t, y) => { const d = new Date(t); return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', ...(y || d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) }); };

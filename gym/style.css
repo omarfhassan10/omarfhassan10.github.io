@@ -210,6 +210,8 @@ body.hero { --sh: max(220px, calc(100vh - 330px)); --sh: max(220px, calc(100svh 
 .hero1 h1 { font-size: 32px; }
 .hero1 p { margin: 8px 0 18px; color: var(--t2); font-size: 16px; }
 .hero1 .btn { margin-top: 10px; background: none; }
+.quiet { display: flex; align-items: center; justify-content: center; color: var(--t2); font-size: 14.5px; cursor: pointer; } .hero1 .quiet { margin-top: 6px; }
+.quiet:focus-within { outline: 2px solid var(--ink); border-radius: 10px; }
 
 /* ---- today */
 body.home { --sh: calc(clamp(228px, calc(100svh - 506px), 400px) + var(--grow, 0px)); }

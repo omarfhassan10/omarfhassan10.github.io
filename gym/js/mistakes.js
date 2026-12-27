@@ -50,7 +50,7 @@ export const MISTAKES = {
   'overhead-press': [['leans-back', 'Leans back', 'The body bends backwards under the bar, which puts more load on the lower back.', 'Ribs down, belly and glutes tight. Take less weight if you have to lean.'], ['bar-forward', 'Bar goes forward', 'The bar travels in front of the body, so it is harder to hold up.', 'Move the head back a little, then press straight up over the middle of the foot.']],
   'seated-dumbbell-press': [['leans-back', 'Back leaves the pad', 'The lower back bends away from the pad to help push.', 'Keep the back on the pad and the belly tight.'], 'half'],
   'standing-dumbbell-press': [['leans-back', 'Leans back', 'The body bends backwards, which puts more load on the lower back.', 'Ribs down, belly and glutes tight.']],
-  'lateral-raise': ['shrug', 'back-swings'],
+  'lateral-raise': [['shrug', 'Shoulders up at the ears', 'The neck side always helps here. Now it gets more than its share.', 'Keep the shoulders low, so the side of the shoulder does its share.'], 'back-swings'],
   'front-raise': ['back-swings'],
   'rear-delt-fly': ['round-back', ['body-lifts', 'Body lifts up', 'The chest comes up to help, so the back of the shoulders does less.', 'Keep the body still and use a lighter weight.']],
   'barbell-shrug': [['elbows-bend', 'Arms bend', 'The arms pull the bar up, so the upper back does less.', 'Arms stay long. Only the shoulders go up.']],

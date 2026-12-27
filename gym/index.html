@@ -4,11 +4,14 @@
 <meta charset="utf-8">
 <title>Chalkline</title>
 <meta name="robots" content="noindex">
+<!-- csp -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-1DIDlXoishWNAxGjuORJmnBfCteUWztNlbrM3jqI9Qo='; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self' blob:; media-src 'self' blob: mediastream:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<!-- /csp -->
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
 <meta name="color-scheme" content="light dark">
-<script>/* light or dark is set before anything is drawn */(function(){var t;try{t=localStorage.getItem("chalkline.theme")}catch(e){}var d=t==="dark"||t!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.dataset.theme=d?"dark":"light";if(d)document.querySelector("meta[name=theme-color]").content="#16191d"})()</script>
-<style>html{background:#fff}html[data-theme=dark]{background:#16191d;color-scheme:dark}</style>
+<script>/* light or dark is set before anything is drawn */(function(){var t;try{t=localStorage.getItem("chalkline.theme")}catch(e){}var d=t==="dark"||t!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.dataset.theme=d?"dark":"light";if(d)document.querySelector("meta[name=theme-color]").content="#101215"})()</script>
+<style>html{background:#fff}html[data-theme=dark]{background:#101215;color-scheme:dark}</style>
 <link rel="icon" href="img/icon.svg">
 <link rel="manifest" href="app.webmanifest">
 <link rel="apple-touch-icon" href="img/icon-180.png">
@@ -16,24 +19,47 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Chalkline">
+<!-- start pictures -->
+<link rel="apple-touch-startup-image" media="(device-width:440px) and (device-height:956px) and (-webkit-device-pixel-ratio:3) and (prefers-color-scheme:light)" href="img/start/1320x2868.png">
+<link rel="apple-touch-startup-image" media="(device-width:440px) and (device-height:956px) and (-webkit-device-pixel-ratio:3) and (prefers-color-scheme:dark)" href="img/start/1320x2868-dark.png">
+<link rel="apple-touch-startup-image" media="(device-width:430px) and (device-height:932px) and (-webkit-device-pixel-ratio:3) and (prefers-color-scheme:light)" href="img/start/1290x2796.png">
+<link rel="apple-touch-startup-image" media="(device-width:430px) and (device-height:932px) and (-webkit-device-pixel-ratio:3) and (prefers-color-scheme:dark)" href="img/start/1290x2796-dark.png">
+<link rel="apple-touch-startup-image" media="(device-width:420px) and (device-height:912px) and (-webkit-device-pixel-ratio:3) and (prefers-color-scheme:light)" href="img/start/1260x2736.png">
+<link rel="apple-touch-startup-image" media="(device-width:420px) and (device-height:912px) and (-webkit-device-pixel-ratio:3) and (prefers-color-scheme:dark)" href="img/start/1260x2736-dark.png">
+<link rel="apple-touch-startup-image" media="(device-width:402px) and (device-height:874px) and (-webkit-device-pixel-ratio:3) and (prefers-color-scheme:light)" href="img/start/1206x2622.png">
+<link rel="apple-touch-startup-image" media="(device-width:402px) and (device-height:874px) and (-webkit-device-pixel-ratio:3) and (prefers-color-scheme:dark)" href="img/start/1206x2622-dark.png">
+<link rel="apple-touch-startup-image" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3) and (prefers-color-scheme:light)" href="img/start/1179x2556.png">
+<link rel="apple-touch-startup-image" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3) and (prefers-color-scheme:dark)" href="img/start/1179x2556-dark.png">
+<link rel="apple-touch-startup-image" media="(device-width:428px) and (device-height:926px) and (-webkit-device-pixel-ratio:3) and (prefers-color-scheme:light)" href="img/start/1284x2778.png">
+<link rel="apple-touch-startup-image" media="(device-width:428px) and (device-height:926px) and (-webkit-device-pixel-ratio:3) and (prefers-color-scheme:dark)" href="img/start/1284x2778-dark.png">
+<link rel="apple-touch-startup-image" media="(device-width:390px) and (device-height:844px) and (-webkit-device-pixel-ratio:3) and (prefers-color-scheme:light)" href="img/start/1170x2532.png">
+<link rel="apple-touch-startup-image" media="(device-width:390px) and (device-height:844px) and (-webkit-device-pixel-ratio:3) and (prefers-color-scheme:dark)" href="img/start/1170x2532-dark.png">
+<link rel="apple-touch-startup-image" media="(device-width:375px) and (device-height:812px) and (-webkit-device-pixel-ratio:3) and (prefers-color-scheme:light)" href="img/start/1125x2436.png">
+<link rel="apple-touch-startup-image" media="(device-width:375px) and (device-height:812px) and (-webkit-device-pixel-ratio:3) and (prefers-color-scheme:dark)" href="img/start/1125x2436-dark.png">
+<link rel="apple-touch-startup-image" media="(device-width:414px) and (device-height:896px) and (-webkit-device-pixel-ratio:3) and (prefers-color-scheme:light)" href="img/start/1242x2688.png">
+<link rel="apple-touch-startup-image" media="(device-width:414px) and (device-height:896px) and (-webkit-device-pixel-ratio:3) and (prefers-color-scheme:dark)" href="img/start/1242x2688-dark.png">
+<link rel="apple-touch-startup-image" media="(device-width:414px) and (device-height:896px) and (-webkit-device-pixel-ratio:2) and (prefers-color-scheme:light)" href="img/start/828x1792.png">
+<link rel="apple-touch-startup-image" media="(device-width:414px) and (device-height:896px) and (-webkit-device-pixel-ratio:2) and (prefers-color-scheme:dark)" href="img/start/828x1792-dark.png">
+<link rel="apple-touch-startup-image" media="(device-width:375px) and (device-height:667px) and (-webkit-device-pixel-ratio:2) and (prefers-color-scheme:light)" href="img/start/750x1334.png">
+<link rel="apple-touch-startup-image" media="(device-width:375px) and (device-height:667px) and (-webkit-device-pixel-ratio:2) and (prefers-color-scheme:dark)" href="img/start/750x1334-dark.png">
+<!-- /start pictures -->
 <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
 <body class="hero">
-<div id="stage">
-  <div id="over" aria-hidden="true"><svg><path id="lead"/><circle id="dot" r="4"/></svg><div class="cue" id="cue"></div><div class="tag" id="tag"></div><div id="plates"></div></div>
-  <p id="load">Loading the figure</p>
-  <p id="nogl">This browser cannot draw 3D, so the figure is hidden. The log, the plans and the coach still work.</p>
-  <div id="ctl"></div>
+<header id="top"></header>
+<div id="view">
+  <div id="stage">
+    <div id="over" aria-hidden="true"><svg><path id="lead"/><circle id="dot" r="3.5"/></svg><div class="cue" id="cue"></div><div class="tag" id="tag"></div><div id="plates"></div></div>
+    <p id="load">Loading the figure</p>
+    <p id="nogl">This browser cannot draw 3D, so the figure is hidden. Everything else works.</p>
+    <div id="ctl"></div>
+  </div>
+  <div id="side"></div>
 </div>
-<a id="brand" href="#/"><svg viewBox="0 0 26 20" aria-hidden="true"><path d="M2 5v10M6 2v16M6 10h14M20 2v16M24 5v10" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>Chalkline</a>
-<a id="gear" class="ic" href="#/settings" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg></a>
-<div id="hero"></div>
-<div id="edge"></div>
-<nav id="nav" aria-label="Main"></nav>
 <main id="sheet" tabindex="-1"></main>
 <div id="bar" hidden></div>
-<div id="record" role="status"></div>
+<nav id="nav" aria-label="Main"></nav>
 <div id="toast" role="status"></div>
 <script type="module" src="js/main.js"></script>
 </body>

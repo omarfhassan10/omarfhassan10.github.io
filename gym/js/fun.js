@@ -25,12 +25,12 @@ export function level(sessions, id) {
   const k = kind(a), v0 = val(a), v = Math.max(...L.filter(h => kind(h) === k).map(val)), up = Math.max(0, v / v0 - 1), n = 1 + Math.floor(up / .05 + 1e-6), next = v0 * (1 + n * .05); return { n, up: Math.round(up * 100), into: (up - (n - 1) * .05) / .05, next, k };
 }
 export const levelLine = (l, unit) => !l ? '' : `${l.up ? `${l.up}% stronger than your first time.` : 'This is your start.'} Next level at ${l.k === 'r' ? Math.ceil(l.next) + ' reps' : l.k === 't' ? Math.ceil(l.next) + ' seconds' : C.fmt(Math.ceil(l.next * 2) / 2) + ' ' + unit + ' estimated max'}.`;
-// a picture of the workout, made on this device
+// a picture of the workout, made on this device: the numbers at the left, the man on his grey panel at the right
 export async function card({ name, date, lines, body, foot }) {
-  const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); try { await document.fonts.load('800 60px Archivo'); } catch { }
-  g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H); if (body) { const k = Math.min(620 / body.width * 1, 1010 / body.height), w = body.width * k, h = body.height * k; g.drawImage(body, W - w - 10, 250 + (1010 - h) / 2, w, h); }
-  const T = (s, x, y, f, col = '#15171a') => { g.font = f + ' Archivo, sans-serif'; g.fillStyle = col; g.fillText(s, x, y); }; let fs = 84; g.font = `800 ${fs}px Archivo`; while (g.measureText(name).width > W - 140 && fs > 40) g.font = `800 ${fs -= 4}px Archivo`;
-  T(name, 70, 150, `800 ${fs}px`); T(date, 72, 208, '500 34px', '#565b63'); let y = 380; for (const [big, small] of lines) { T(big, 70, y, '800 92px', y === 380 ? '#d9271c' : '#15171a'); T(small, 72, y + 48, '500 34px', '#565b63'); y += 190; }
-  if (foot) { g.font = '600 34px Archivo'; const words = foot.split(' '); let l = '', yy = H - 100, L = []; for (const w of words) { if (g.measureText(l + w).width > (body ? 560 : W - 150)) { L.push(l); l = ''; } l += w + ' '; } L.push(l); yy -= (L.length - 1) * 44; for (const q of L) { T(q.trim(), 70, yy, '600 34px'); yy += 44; } }
-  T('Chalkline', 70, H - 40, '700 26px', '#8a9099'); return new Promise(ok => c.toBlob(ok, 'image/png'));
+  const W = 1080, H = 1350, c = document.createElement('canvas'), INK = '#14171b', T2 = '#626a75'; c.width = W; c.height = H; const g = c.getContext('2d'); try { await Promise.all(['640 60px Archivo', '400 34px Archivo'].map(f => document.fonts.load(f))); } catch { }
+  const T = (s, x, y, w, px, col = INK, max = 0) => { g.font = `${w} ${px}px Archivo, sans-serif`; while (max && g.measureText(s).width > max && px > 30) g.font = `${w} ${px -= 2}px Archivo, sans-serif`; g.fillStyle = col; g.fillText(s, x, y); };
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H); T(name, 70, 148, 640, 76, INK, W - 140); T(date, 72, 206, 400, 34, T2, W - 140);
+  if (body) { const x = 470, y = 264, w = 540, h = 890, k = Math.max(w / body.width, h / body.height); g.save(); g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, 44) : g.rect(x, y, w, h); g.clip(); g.fillStyle = '#f4f5f7'; g.fillRect(x, y, w, h); g.drawImage(body, x + (w - body.width * k) / 2, y + (h - body.height * k) / 2, body.width * k, body.height * k); g.restore(); }
+  let y = 264 + (890 - lines.length * 190) / 2 + 96; for (const [big, small] of lines) { T(big, 70, y, 640, 88, INK, body ? 370 : W - 140); T(small, 72, y + 48, 400, 34, T2); y += 190; }
+  if (foot) T(foot, 70, H - 116, 500, 34, INK, W - 140); T('Chalkline', 70, H - 56, 600, 28, T2); return new Promise(ok => c.toBlob(ok, 'image/png'));
 }

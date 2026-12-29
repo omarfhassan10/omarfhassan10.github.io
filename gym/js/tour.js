@@ -1,10 +1,11 @@
 // How the app works: a walkthrough on the real screens with a practice log (practice.js), and one page with everything the app can do
 import { icon, esc, reduced } from './ui.js';
-import { PRACTICE, enter, leave, told, tell } from './practice.js';
+import { PRACTICE, enter, leave, due } from './practice.js';
 import { COUNT } from './catalog.js';
 const N = () => COUNT().animated;
 // h = the screen, q = what is lit, tap = the person taps it to go on, ok = and then this is true, free = it can be tried out
 const STEPS = X => [
+  { h: '#/', t: 'How the app works', p: 'A practice workout, about 2 minutes. Your own log is not touched.', go: 'Start' },
   { h: '#/', q: '#sheet .next', t: 'Your next workout', p: 'Your plan gives the exercises. The app gives the weights.' },
   { h: '#/', q: '#sheet .foot .big', t: 'Start it', p: 'Tap Start workout. This is practice, so nothing is saved.', tap: 1, ok: () => X.active() && X.route()[0] === 'go' },
   { h: '#/go', q: '#sheet .coach', t: 'What to lift today', p: 'The app looks at your last workouts. Tap this line to see why.', free: 1 },
@@ -63,15 +64,15 @@ export default X => {
   const go = h => { if ((location.hash || '#/') !== h) X.swapTo(h); };
   function place() { // follows the lit part wherever the page puts it
     if (!box) return; const W = innerWidth, H = innerHeight, ch = card.offsetHeight, cw = card.offsetWidth; let r = null;
-    if (step) { const q = document.querySelector(step.q), b = q?.getBoundingClientRect(); if (b && b.width && b.height) { if (target !== q) { target = q; show(q, b); } const z = target.getBoundingClientRect(); r = { l: Math.max(6, z.left - 6), t: Math.max(6, z.top - 6), r: Math.min(W - 6, z.right + 6), b: Math.min(H - 6, (step.head ? Math.min(z.bottom, z.top + step.head) : z.bottom) + 6) }; } else if (Date.now() - since > 4000) return void next(); /* not on this screen: never get stuck */ }
-    if (step && !r) { hole.style.opacity = 0; card.style.visibility = 'hidden'; return; } /* the page is still on its way */ hole.style.opacity = 1; const h = r || { l: W / 2, t: H / 2, r: W / 2, b: H / 2 }; hole.style.transform = `translate(${h.l}px,${h.t}px)`; hole.style.width = Math.max(0, h.r - h.l) + 'px'; hole.style.height = Math.max(0, h.b - h.t) + 'px';
+    if (step?.q) { const q = document.querySelector(step.q), b = q?.getBoundingClientRect(); if (b && b.width && b.height) { if (target !== q) { target = q; show(q, b); } const z = target.getBoundingClientRect(); r = { l: Math.max(6, z.left - 6), t: Math.max(6, z.top - 6), r: Math.min(W - 6, z.right + 6), b: Math.min(H - 6, (step.head ? Math.min(z.bottom, z.top + step.head) : z.bottom) + 6) }; } else if (Date.now() - since > 4000) return void next(); /* not on this screen: never get stuck */ }
+    if (step?.q && !r) { hole.style.opacity = 0; card.style.visibility = 'hidden'; return; } /* the page is still on its way */ hole.style.opacity = 1; const h = r || { l: W / 2, t: H / 2, r: W / 2, b: H / 2 }; hole.style.transform = `translate(${h.l}px,${h.t}px)`; hole.style.width = Math.max(0, h.r - h.l) + 'px'; hole.style.height = Math.max(0, h.b - h.t) + 'px';
     let y = (H - ch) / 2, x = (W - cw) / 2; if (r) { const lo = H - r.b, up = r.t; y = lo >= ch + 24 ? r.b + 12 : up >= ch + 24 ? r.t - ch - 12 : lo > up ? H - ch - 12 : 12; x = Math.max(12, Math.min(W - cw - 12, (r.l + r.r) / 2 - cw / 2)); } if (r && H - r.b < ch + 24 && r.t < ch + 24) { const rt = W - r.r >= cw + 24, lt = r.l >= cw + 24; if (rt || lt) { x = rt ? r.r + 12 : r.l - cw - 12; y = Math.max(12, Math.min(H - ch - 12, (r.t + r.b - ch) / 2)); } } /* a phone held sideways: beside it */ card.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)`; card.style.visibility = '';
   }
   const show = (q, b) => { if (step.q === '#stage' || step.head) return void scrollTo(0, 0); const H = innerHeight; if (b.top < 70 || b.bottom > H - 90 && !q.closest('#bar, .foot')) q.scrollIntoView({ block: b.height > H * .5 ? 'start' : 'center', behavior: 'instant' }); };
   function paint() {
     const last = at >= L.length; step = last ? null : L[at]; target = null; since = Date.now(); if (step) go(step.h);
     card.innerHTML = last ? `<h2>That is how it works</h2><p>Your own log is as you left it.</p><div class="tcol"><button class="big" data-t="end">Done</button><button class="btn wide" data-t="all">Everything it can do</button></div>`
-      : `<h2>${esc(step.t)}</h2><p>${esc(step.p)}</p><div class="trow"><span class="note">${at + 1} of ${L.length}</span><button class="link" data-t="end">End</button>${step.tap ? '' : '<button class="btn dark" data-t="next">Next</button>'}</div>`;
+      : `<h2>${esc(step.t)}</h2><p>${esc(step.p)}</p><div class="trow"><span class="note">${at ? `${at} of ${L.length - 1}` : ''}</span>${step.tap ? '' : `<button class="btn dark" data-t="next">${step.go || 'Next'}</button>`}</div><button class="btn wide" data-t="end">Skip tutorial</button>`;
     place(); setTimeout(() => { if (!box) return; place(); card.focus({ preventScroll: true }); }, 60);
   }
   function next() { clearInterval(wait); wait = 0; at++; paint(); }
@@ -90,9 +91,9 @@ export default X => {
     X.topBar(); X.el.sheet.innerHTML = `<h1 style="margin-top:4px">How the app works</h1><p class="note" style="margin-top:6px">A walkthrough with a practice workout, about 2 minutes. Your own log is not touched.</p>${ALL.map(([t, l]) => `<section><h2>${t}</h2><ul class="list" style="margin-top:4px">${l.map(([n, p, h]) => { const b = `<div class="g"><h3>${esc(n)}</h3><p>${esc(p)}</p></div>`; return `<li>${h ? `<a class="item" href="${h}">${b}${icon('next')}</a>` : `<div class="item">${b}</div>`}</li>`; }).join('')}</ul></section>`).join('')}${X.foot('<button class="big" data-a="tour">Show me around</button>')}`;
   }
   return {
-    run, views: { guide }, acts: { tour() { enter(); }, tourgo() { tell(); X.go('#/guide'); }, tourx() { tell(); X.render(1); } },
-    // on Today, once, until it is opened or closed
-    line: () => PRACTICE || told() ? '' : `<div class="newrep tline"><button class="nl" data-a="tourgo">See how the app works</button><button class="ic" data-a="tourx" aria-label="Not now">${icon('x')}</button></div>`,
+    run, views: { guide }, acts: { tour() { enter(); } },
+    // the first opening goes to the walkthrough by itself, but not out of a workout and not from a link to another screen
+    auto() { const a = X.active(); return !PRACTICE && ['', '#', '#/'].includes(location.hash) && !(a && Date.now() - (a.u || a.t0 || 0) < 3 * 36e5) && due(); }, enter,
     row: () => `<li><a class="item" href="#/guide"><div class="g"><h3>How the app works</h3><p>Walkthrough, and everything it can do</p></div>${icon('next')}</a></li>`
   };
 };

@@ -92,6 +92,8 @@ for (const e of LIBRARY) if (!EX[e.id]) EX[e.id] = toEx(e);
 // two grips that the library does not list
 EX['wide-grip-pulldown'] ||= { ...toEx({ id: 'wide-grip-pulldown', en: 'Wide grip pulldown', kind: 'cable', area: 'Back', mode: 'weight', work: { ...EX['lat-pulldown'].work, biceps: .45 }, how: 'Take the long bar at its bent ends and pull it to the top of the chest.', cues: ['Elbows out and down', 'Chest up'] }) };
 EX['underhand-cable-row'] ||= { ...toEx({ id: 'underhand-cable-row', en: 'Underhand cable row', kind: 'cable', area: 'Back', mode: 'weight', work: { ...EX['seated-cable-row'].work, biceps: .75 }, how: 'Row a straight bar to the belly with the palms up.', cues: ['Elbows close to the body', 'Sit tall'] }) };
+// tempo and tips that changed with the corrected movements (tools/merge_moves6.py)
+for (const [id, v] of Object.entries({"kettlebell-swing":{"tempo":[0.62,0.12,0.66,0.06]}})) Object.assign(EX[id], v);
 for (const id in ALT) if (EX[id]) EX[id].alt = ALT[id];
 // hard: 1 = advanced. People who are new, under 6 months or not known do not get these from the app: planmaker.js, plans.js, surprise.js (research/exercises.md)
 export const HARD = new Set([

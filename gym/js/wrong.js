@@ -72,7 +72,7 @@ const W = {
   'machine-row/shrug': { mod: (u, w) => ({ hand: (s, h, a, f) => [h, a + 28 * D * w, f] }), at: J(['ua0L', .12, -.04, .07, -.02], ['ua0R', .12, .04, .07, -.02]), look: { az: 150, el: 8 } },
   'one-arm-row/twists': { mod: (u, w) => ({ torso: t => ({ ...t, twist: (t.twist || 0) + 46 * D * S(u, .1, .9) * w }) }), at: T(['sp1', 1.36, .06, .19]), look: { az: 40, el: 6 } },
   '*/elbows-drift': { still: .25, mod: (u, w) => { const k = (1 - S(u, .15, 1)) * w; return { arm: (s, ua, f, a, o) => [ua.clone().applyQuaternion(ax(X, -46 * D * k)), f, a, o] }; }, at: J(['fa0L', .11], ['fa0R', .11]), look: { az: 100, el: 4 } },
-  'triceps-pushdown/elbows-drift': { still: .25, mod: (u, w) => { const k = (1 - S(u, .15, 1)) * w; return shift(v3(0, .16 * k, .13 * k)); }, at: J(['fa0L', .11], ['fa0R', .11]), look: { az: 100, el: 4 } },
+  'triceps-pushdown/elbows-drift': { still: .25, mod: (u, w) => { const k = (1 - S(u, .15, 1)) * w; return shift(v3(0, .03 * k, .15 * k)); }, at: J(['fa0L', .11], ['fa0R', .11]), look: { az: 100, el: 4 } },
   '*/elbows-wide': { mod: (u, w) => ({ hand: (s, h, up, f) => [{ ...h, pole: h.pole.clone().lerp(v3(SG[s] * 1.7, .2, .05), S(u, 0, .7) * w) }, up, f] }), at: J(['fa0L', .11], ['fa0R', .11]), look: { az: 6, el: 6 } },
   'skull-crusher/elbows-wide': { mod: (u, w) => ({ hand: (s, h, up, f) => [{ ...h, pole: h.pole.clone().lerp(v3(SG[s] * 1.7, .5, .3), S(u, 0, .7) * w) }, up, f] }), at: J(['fa0L', .11], ['fa0R', .11]), look: { az: 4, el: 38 } },
   'leg-press/hips-roll': { mod: (u, w) => { const k = S(u, .45, 1) * w; return { torso: t => ({ ...t, pitch: t.pitch - 24 * D * k, flex: (t.flex || 0) + 34 * D * k }) }; }, at: (b) => [[b.r.p('pelvis').clone().add(v3(0, -.03, -.02)), .20]], look: { az: 86, el: 5 } },

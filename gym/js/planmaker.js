@@ -9,7 +9,7 @@
 //   range(level, g, a)  the weekly range for a muscle
 //   suggest(g, a, not)  one exercise for a muscle, or null. a.full = muscles that already have enough
 //   LIMITS
-import { EX, NAMES, main, help, seen } from './catalog.js';
+import { EX, NAMES, main, help, seen, COMMON } from './catalog.js';
 import { trains, isBar } from './coach.js';
 import { can, SKILL, EASY, TECH } from './kit.js';
 import { sets as day, sides, PAIRS } from './sides.js';
@@ -35,18 +35,26 @@ const DAYS = {
   5: [['Upper body', U1], ['Lower body', L1], ['Push', [['incpress', 'press', 'dip', 'fly'], ['over', 'side']]], ['Pull', [['pullup', 'pulldown', 'row'], ['row', 'pulldown', 'rear']]], ['Legs', L2]],
   6: [['Push A', [['press', 'incpress', 'fly'], ['over', 'side']]], ['Pull A', [['row', 'pulldown', 'pullup'], ['pulldown', 'pullup', 'row']]], ['Legs A', L1], ['Push B', [['incpress', 'press', 'dip', 'fly'], ['side', 'over']]], ['Pull B', [['pullup', 'pulldown', 'row'], ['rear', 'row']]], ['Legs B', L2]]
 };
+// the wish is only legs and glutes: the same number of days, but legs come three times
+const LOW = {
+  4: [['Lower body A', L1], ['Upper body', U1], ['Lower body B', L2], ['Full body', [['thrust', 'lunge', 'legpress'], ['press', 'incpress', 'dip'], ['pulldown', 'pullup', 'row'], ['side', 'over']]]],
+  5: [['Lower body A', L1], ['Upper body A', U1], ['Lower body B', L2], ['Upper body B', U2], ['Legs and glutes', [['thrust', 'hinge'], ['lunge', 'legpress', 'squat']]]]
+}, LEG = new Set(['glutes', 'quads', 'hams', 'calves', 'adductors', 'abductors']), legs = a => a.bigger.filter(g => LEG.has(g)).length > 1 && a.bigger.every(g => LEG.has(g));
 // the kinds of movement that train a muscle, and the days it belongs to
 const FILL = { chest: ['fly', 'press', 'incpress'], lats: ['pulldown', 'pullup', 'row', 'pullover'], midback: ['row', 'rear'], fdelt: ['over', 'front', 'incpress'], sdelt: ['side', 'upright', 'over'], rdelt: ['rear', 'row'], biceps: ['curl'], triceps: ['triceps', 'overtri', 'dip', 'press'], abs: ['crunch', 'legraise', 'rollout', 'hold'], glutes: ['thrust', 'kick', 'hinge', 'lunge'], quads: ['legext', 'legpress', 'lunge', 'squat'], hams: ['legcurl', 'hinge', 'thrust'], calves: ['calf'], forearm: ['wrist'], traps: ['shrug'], obliques: ['sidecore', 'twist'], adductors: ['adduct', 'lunge'], abductors: ['abduct'], lowback: ['backext', 'hinge'] };
-const PUSH = /full|upper|push/i, PULL = /full|upper|pull/i, HOME = { chest: PUSH, fdelt: PUSH, sdelt: PUSH, triceps: PUSH, lats: PULL, midback: PULL, rdelt: PULL, biceps: PULL, traps: PULL, forearm: PULL, cuff: /full|upper|push|pull/i, serratus: PUSH, neck: /^$/, abs: /./, obliques: /./ }, homeOf = g => HOME[g] || /full|lower|leg/i;
+const PUSH = /full|upper|push/i, PULL = /full|upper|pull/i, HOME = { chest: PUSH, fdelt: PUSH, sdelt: PUSH, triceps: PUSH, lats: PULL, midback: PULL, rdelt: PULL, biceps: PULL, traps: PULL, forearm: PULL, cuff: /full|upper|push|pull/i, serratus: PUSH, neck: /^$/, abs: /./, obliques: /./ }, homeOf = g => HOME[g] || /full|lower|leg/i; /* 'Legs and glutes' is a leg day too */
 const comp = id => compOf(EX[id]), fresh = a => a.level !== 'middle' && a.level !== 'long';
 let ORD = null; const rank = id => (ORD ||= new Map(Object.keys(EX).map((i, k) => [i, k]))).get(id);
 // every exercise that can and may be done, with a value: known ones first, easy to learn ones for new people
 function pool(a) {
-  const F = fresh(a), none = a.have && !a.have.length; return Object.values(EX).filter(e => !e.own && seen(e) && trains(e) && !e.dist && !SKILL.has(e.id) && can(e, a.have ?? null) && allowed(e, a.hurts) && !(F && e.hard) /* what ACE or NASM call advanced: after 6 months */ && !(F && isBar(e) && !compOf(e)) /* an empty bar is a lot for a curl or a raise */ && !(a.level === 'new' && (TECH(e) || isBar(e) || /^(barbell|ezbar|trapbar|safetybar)$/.test(e.kind)))).map(e => {
-    const p = pattern(e); let v = 1; if (rank(e.id) < 59) v += .35; if (e.anim) v += .15; if (EASY.has(e.id)) v -= a.level === 'new' ? .1 : .3; if (F && /^(machine|cable|plated|smith)$/.test(e.kind)) v += .15; if (TECH(e)) v += F ? -.25 : a.goal === 'strength' ? .35 : .15;
-    if (e.kind === 'body' && !e.step && compOf(e) && !none) v -= .35; if (e.assist) v += F ? .1 : -.4; if (F && !e.assist && e.kind === 'body' && (p === 'pullup' || p === 'dip')) v -= .7; /* the whole body weight is too much for many who are new; it stays when there is nothing else */ if (/negative|paused|tempo|scapular|hold$|squeeze|pinch/.test(e.id)) v -= .5; if (/^(band|ball|straps|rings|landmine|medball)$/.test(e.kind)) v -= .12; if (e.each && compOf(e)) v -= .08; return { e, p, v }; });
+  const F = fresh(a), none = a.have && !a.have.length; return Object.values(EX).filter(e => !e.own && seen(e) && trains(e) && !e.dist && !SKILL.has(e.id) && can(e, a.have ?? null) && allowed(e, a.hurts) && !a.no?.includes(e.id) && !(F && e.hard) /* what ACE or NASM call advanced: after 6 months */ && !(F && isBar(e) && !compOf(e)) /* an empty bar is a lot for a curl or a raise */ && !(a.level === 'new' && (TECH(e) || isBar(e) || /^(barbell|ezbar|trapbar|safetybar)$/.test(e.kind)))).map(e => {
+    const p = pattern(e); let v = 1; if (rank(e.id) < 59) v += .35; else if (COMMON.has(e.id)) v += .25; else v -= .2; /* what most people know first, a rare one only when nothing else fits */ if (e.anim) v += .15; if (EASY.has(e.id)) v -= a.level === 'new' ? .1 : .3; if (F && /^(machine|cable|plated|smith)$/.test(e.kind)) v += .15; if (TECH(e)) v += F ? -.25 : a.goal === 'strength' ? .35 : .15;
+    if (e.kind === 'body' && !e.step && compOf(e) && !none) v -= .35; if (e.assist) v += F ? .1 : -.4; if (F && !e.assist && e.kind === 'body' && (p === 'pullup' || p === 'dip')) v -= .7; /* the whole body weight is too much for many who are new; it stays when there is nothing else */ if (a.sex === 'w' && a.level === 'middle' && !e.assist && e.kind === 'body' && (p === 'pullup' || p === 'dip')) v -= .7; /* per kilo of body the upper body is weaker on average (Isenmann 2026): the pulldown first. After 2 years nothing is held back */ if (/negative|paused|tempo|scapular|hold$|squeeze|pinch/.test(e.id)) v -= .5; if (/^(band|ball|straps|rings|landmine|medball)$/.test(e.kind)) v -= .12; if (e.each && compOf(e)) v -= .08; return { e, p, v }; });
 }
 const reps = (e, a, lead) => e.time || e.kind === 'body' ? e.reps : fresh(a) ? a.level === 'new' ? REPS.new : REPS.early : compOf(e) && lead ? a.goal === 'strength' ? [3, 6] : REPS.main : compOf(e) && a.goal === 'strength' ? [6, 10] : REPS.rest;
+// everything that a plan for these answers may use. a.no = [ids]: what he said his gym does not have
+// Its value says how well known and how easy it is: a stand-in should not be a rare one
+export const may = a => new Map(pool(clean(a)).map(o => [o.e.id, o.v]));
 // seconds for one day, by the same clock that Today shows
 export const secs = (ex, a) => seconds(ex, { rest: a.rest ?? undefined, level: a.level, warm: true });
 const touch = id => [...main(EX[id]), ...help(EX[id])];
@@ -60,7 +68,7 @@ export function suggest(g, a = {}, not = []) { const b = pool({ goal: 'both', le
 const FLOOR = new Set(Object.keys(EX).filter(id => /deadlift/.test(id) && !/romanian|single-leg|stiff/.test(id)));
 const whole = (x, d) => Number.isFinite(+x) && +x > 0 ? +x : d, clean = q => ({ goal: 'both', ...q, level: ['new', 'early', 'middle', 'long'].includes(q?.level) ? q.level : 'unknown', bigger: Array.isArray(q?.bigger) ? q.bigger.filter(g => NAMES[g]) : [], minutes: Math.max(15, whole(q?.minutes, 45)), days: Math.min(6, Math.max(2, Math.round(whole(q?.days, 3)))) });
 function build(a) {
-  const n = a.days, T = (a.minutes + LIMITS.over.v) * 60, L = pool(a), used = new Map(), big = a.bigger, plan = DAYS[n].map(([name, slots]) => ({ name, ex: [], slots }));
+  const n = a.days, T = (a.minutes + LIMITS.over.v) * 60, L = pool(a), used = new Map(), big = a.bigger, plan = (legs(a) && LOW[n] || DAYS[n]).map(([name, slots]) => ({ name, ex: [], slots }));
   const fits = (d, extra = 0) => secs(d.ex, a) + extra <= T, wk = () => count(plan), note = (id, k) => used.set(id, (used.get(id) || 0) + k);
   const best = (pats, g, ex) => { let b = null; pats.forEach((p, i) => { for (const o of L) { if (o.p !== p || ex.some(x => x[0] === o.e.id) || g && !main(o.e).includes(g) || p === 'calf' && ex.some(x => pattern(EX[x[0]]) === p) || FLOOR.has(o.e.id) && [...FLOOR].some(id => id !== o.e.id && used.get(id))) continue; const s = o.v - i * .45 - (used.get(o.e.id) || 0) * .55 - ex.filter(x => pattern(EX[x[0]]) === p).length * .3 + big.filter(h => main(o.e).includes(h)).length * .1; if (!b || s > b.s + 1e-9 || Math.abs(s - b.s) < 1e-9 && rank(o.e.id) < rank(b.e.id)) b = { ...o, s }; } }); return b?.e || null; };
   const put = (d, e, sets) => { const r = reps(e, a, d.ex.length < 2); d.ex.push([e.id, sets, r[0], r[1], 0]); note(e.id, 1); };
@@ -108,7 +116,12 @@ function tidy(P, a, L, T) {
   }
 }
 export function make(q) {
-  const a = clean(q), { P, L } = build(a), week = count(P), sore = Object.values(a.hurts || {}).some(how), any = g => Object.values(EX).some(e => !e.own && trains(e) && !e.dist && main(e).includes(g) && !SKILL.has(e.id) && !(fresh(a) && e.hard) && can(e, a.have ?? null)), few = w => BIGS.filter(g => (w[g] || 0) < LIMITS.min.v), miss = few(week), doable = miss.filter(g => L.some(o => main(o.e).includes(g)));
+  const a = clean(q), { P, L } = build(a); return judge(a, q, P, L);
+}
+// a plan that was changed by hand: its minutes, sets and what is missing, counted anew
+export const again = (q, P) => { const a = clean(q); return judge(a, q, P, pool(a)); };
+function judge(a, q, P, L) {
+  const week = count(P), sore = Object.values(a.hurts || {}).some(how), any = g => Object.values(EX).some(e => !e.own && trains(e) && !e.dist && main(e).includes(g) && !SKILL.has(e.id) && !(fresh(a) && e.hard) && can(e, a.have ?? null)), few = w => BIGS.filter(g => (w[g] || 0) < LIMITS.min.v), miss = few(week), doable = miss.filter(g => L.some(o => main(o.e).includes(g)));
   // "more time would fix it" is only said after trying it
   const long = doable.length && a.minutes < 120 ? few(count(build({ ...a, minutes: 120 }).P)) : BIGS, more = doable.length && a.days < 6 ? few(count(build({ ...a, days: a.days + 1 }).P)) : BIGS;
   const lack = miss.map(g => { const fix = [!long.includes(g) && 'minutes', !more.includes(g) && 'day'].filter(Boolean), l = { g, sets: week[g] || 0, why: !any(g) ? 'kit' : !doable.includes(g) ? 'hurts' : fix.length ? 'time' : sore ? 'hurts' : 'kit' }; if (l.why === 'time') l.fix = fix; return l; });

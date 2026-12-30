@@ -91,7 +91,7 @@ body.quest #sheet:has(> .foot) { padding-bottom: 0; } body.quest .foot { bottom:
 .spots span { position: absolute; top: 9px; left: 42px; white-space: nowrap; padding: 3px 9px; border-radius: 9px; background: var(--bg); font-size: 13.5px; font-weight: 560; box-shadow: var(--shade); }
 .spots span.lf { left: auto; right: 42px; }
 .next > p + .big, .next > p + .btn { margin-bottom: 14px; }
-@media (max-width: 374px) { .plts { grid-template-columns: repeat(5, 44px) !important; gap: 8px !important; justify-content: space-between; } }
+.plts { grid-template-columns: repeat(4, minmax(44px, 1fr)) !important; gap: 8px !important; }
 @media (min-width: 900px), (min-width: 600px) and (max-height: 500px) { body.quest #nav { display: flex; } .ask1 { margin-top: 20px; padding-top: 0; } }
 .mine2 { display: inline; } @media (max-width: 374px) { .mine2 { display: none; } }
 /* a notice never lies on the main button */
@@ -131,3 +131,9 @@ dialog.sheet:focus { outline: none; }
 .szf { display: grid; gap: 8px; margin-top: 10px; } .szf label { display: grid; grid-template-columns: 1fr 150px; align-items: center; gap: 12px; }
 .szr { margin-top: 12px; border-top: 1px solid var(--hl); }
 .bin { padding: 14px 16px; border-radius: 16px; background: var(--stage); } .bin .btn { margin-top: 10px; background: var(--bg); } .bin .link { min-height: 44px; }
+/* about you */
+.abf { display: grid; gap: 16px; } .abf .row { gap: 10px; } .abf .field { min-width: 0; } .abf .seg.abu { width: 116px; flex: none; } .abf .lab { display: block; margin-bottom: 6px; }
+.fity { margin-top: 12px; }
+.chips.quick { margin-bottom: 0; }
+/* the plan before it is used: the exercise, and arrows to replace it */
+.exr { display: flex; align-items: center; gap: 6px; } .exr .item { flex: 1; min-width: 0; } .kp { background: #fff; } .kp img { width: 100%; height: 100%; object-fit: contain; }

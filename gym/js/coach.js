@@ -4,8 +4,9 @@ import { num, by } from './evidence.js';
 export const DAY = 864e5, WARM = 'w';
 export const round = (x, s) => s ? Math.round(Math.round(x / s) * s * 1000) / 1000 : x;
 export const fmt = x => String(Math.round(x * 100) / 100);
-export const stepOf = (e, unit) => !e.step ? 0 : e.cardio ? .5 : unit === 'lb' ? (e.kind === 'barbell' || e.kind === 'machine' || e.kind === 'cable' || e.kind === 'body' ? 5 : e.step >= 2 ? 5 : 2.5) : e.step;
-export const CFG = { bar: null, body: null }; /* body: day -> body weight in the unit of the log, or null */ export const barOf = unit => CFG.bar ?? (unit === 'lb' ? 45 : 20);
+const DISC = /^(barbell|ezbar|trapbar|safetybar|smith|landmine)$/;
+export const stepOf = (e, unit) => !e.step ? 0 : CFG.fine && DISC.test(e.kind) ? (unit === 'lb' ? 2.5 : 1) : e.cardio ? .5 : unit === 'lb' ? (e.kind === 'barbell' || e.kind === 'machine' || e.kind === 'cable' || e.kind === 'body' ? 5 : e.step >= 2 ? 5 : 2.5) : e.step;
+export const CFG = { bar: null, body: null, fine: false }; /* fine: the gym has the smallest plates */ /* body: day -> body weight in the unit of the log, or null */ export const barOf = unit => CFG.bar ?? (unit === 'lb' ? 45 : 20);
 export const isBar = e => e.kind === 'barbell' && (!e.mode || e.mode === 'weight');
 const SMALL = e => !e.heavy && /curl|raise|crusher|pullover|upright|jm-press|french|extension/.test(e.id); // lifts for which many people find an empty bar too heavy
 export const isBody = e => e.kind === 'body' || !e.step; // nothing to load, or only extra weight

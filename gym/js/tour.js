@@ -27,6 +27,8 @@ const ALL = [
     ['Less time', 'Today, Adjust. Choose the minutes you have and the workout gets shorter.', '#/'],
     ['Something hurts', 'Tap the place on the man. Exercises that load it are changed or left out.', '#/hurt'],
     ['Surprise me', 'Today, Adjust. Other exercises for the same muscles, only for today.', '#/'],
+    ['About you', 'Woman or man, weight and height. Used for your first weights and for how wide to hold the bar.', '#/about'],
+    ['Not in your gym', 'On a new plan, tap the arrows next to an exercise. The app puts in the closest one that you can do.', '#/make'],
     ['My gym', 'Choose the equipment you have. Plans and swaps use only that.', '#/gym'],
     ['Make me a plan', 'A few questions, then a plan for your days and your gym.', '#/make'],
     ['Plan check', 'On the page of a plan. What it lacks, and one tap to add it.', '#/plans'],

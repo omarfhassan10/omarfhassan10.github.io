@@ -142,7 +142,7 @@ k('strong', 'stone', 'Round stone', 'atlas stone', null, 'A heavy round stone.',
 k('strong', 'climbrope', 'Climbing rope', 'rope', null, 'A thick rope that hangs from the ceiling.', ['A mat under it.', 'Climb down, do not slide.'], ['lats', 'forearm']);
 
 // ---- one piece can stand in for another
-const GIVES = { incbench: ['bench'], benchrack: ['bench'], towers: ['tower'], assist: ['pullbar', 'dipbars'], captain: ['dipbars'], barbell: ['plates'], ezbar: ['plates'], trapbar: ['plates'], smith: ['plates'], rack: ['lowbar'], multigym: ['chestpress', 'pulldown', 'tower', 'legext'] };
+export const GIVES = { incbench: ['bench'], benchrack: ['bench'], towers: ['tower'], assist: ['pullbar', 'dipbars'], captain: ['dipbars'], barbell: ['plates'], ezbar: ['plates'], trapbar: ['plates'], smith: ['plates'], rack: ['lowbar'], multigym: ['chestpress', 'pulldown', 'tower', 'legext'] };
 const full = have => { const s = new Set(have); for (const i of have) for (const g of GIVES[i] || []) s.add(g); return s; };
 
 // ---- what each exercise needs. Pieces with a space between them are needed together, | means or, nothing = no equipment
@@ -185,6 +185,7 @@ export const listed = () => Object.keys(NEED);
 const FREE = [[]];
 export const needs = e => NEED[e.id] || FREE; // stretches and drills that are not listed need nothing
 
+export const has = (have, i) => !have || full(have).has(i);
 export const can = (e, have) => !have || !!e.own || (h => needs(e).some(a => a.every(i => h.has(i))))(full(have));
 export function missing(e, have) { if (!have || e.own) return []; const h = full(have); return [...new Set(needs(e).map(a => a.filter(i => !h.has(i))).sort((a, b) => a.length - b.length)[0].map(i => i === 'lowbar' ? 'rack' : i))]; }
 export const PRESETS = { all: null, home: [], dumbbells: ['dumbbells'], small: ['dumbbells', 'incbench', 'barbell', 'rack', 'pullbar', 'tower', 'pulldown', 'cablerow', 'legpress', 'legext', 'legcurl', 'treadmill', 'bike'], homegym: ['multigym', 'dumbbells', 'incbench', 'barbell', 'rack', 'pullbar', 'band'] };

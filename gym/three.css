@@ -51,4 +51,4 @@ h1 { font-weight: 760; font-stretch: 110%; font-size: 33px; line-height: 1.06; l
 .bars.mu .track i { background: #e0331f; } .exl [aria-current=true] h3::after, .dots i { background: var(--ac); } .ring .r1 { stroke: var(--ac); } .bdg circle { stroke: var(--ac); }
 input[type=range]::-webkit-slider-thumb { background: var(--ac); } input[type=range]::-moz-range-thumb, input[type=range]::-moz-range-progress { background: var(--ac); }
 .seg button[aria-pressed=true] { color: var(--ac); } .adv, .cur { background: var(--so); } .toast button, #toast button { color: inherit; }
-.line p.b3 { font-size: 22px; font-weight: 720; color: var(--ac); }
+.line > p.num.b3:last-child { font-size: 22px; font-weight: 720; color: var(--ac); }

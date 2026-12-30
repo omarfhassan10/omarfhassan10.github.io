@@ -18,7 +18,7 @@ const STEPS = X => [
   { h: '#/exercises', q: '#sheet', head: 180, t: `${N()} exercises`, p: 'Search by name or muscle, or find a machine by its picture.' },
   { h: '#/exercise/bench-press', q: '#stage', t: 'See how it is done', p: 'Drag him to turn him. Below are the right way and the common mistakes.', free: 1 },
   { h: '#/progress', q: '#stage', t: 'Progress', p: 'The redder a muscle, the more sets it got in the last 7 days. Your records, goals and numbers are below.' },
-  { h: '#/plans', q: '#sheet [href^="#/make"]', t: 'Plans', p: 'Use a ready plan, or answer four questions and get your own.' },
+  { h: '#/plans', q: '#sheet [href^="#/make"]', t: 'Plans', p: 'Use a ready plan, or answer a few questions and get your own.' },
   { h: '#/settings', q: '#sheet [data-a="json"]', t: 'Keep a backup', p: 'Your log is only on this device. Download it now and then.' }
 ];
 // everything the app can do: name, where and what, address when it has a page of its own
@@ -28,7 +28,7 @@ const ALL = [
     ['Something hurts', 'Tap the place on the man. Exercises that load it are changed or left out.', '#/hurt'],
     ['Surprise me', 'Today, Adjust. Other exercises for the same muscles, only for today.', '#/'],
     ['My gym', 'Choose the equipment you have. Plans and swaps use only that.', '#/gym'],
-    ['Make me a plan', 'Four questions, then a plan for your days and your gym.', '#/make']]],
+    ['Make me a plan', 'A few questions, then a plan for your days and your gym.', '#/make']]],
   ['In a workout', [
     ['Warm-up', 'Five minutes for the muscles of today. First in the list of the workout.'],
     ['Swap', 'The arrows beside the name. Other exercises for the same muscles.'],

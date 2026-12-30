@@ -32,5 +32,5 @@ export async function card({ name, date, lines, body, foot }) {
   g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H); T(name, 70, 148, 640, 76, INK, W - 140); T(date, 72, 206, 400, 34, T2, W - 140);
   if (body) { const x = 470, y = 264, w = 540, h = 890, k = Math.max(w / body.width, h / body.height); g.save(); g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, 44) : g.rect(x, y, w, h); g.clip(); g.fillStyle = '#f4f5f7'; g.fillRect(x, y, w, h); g.drawImage(body, x + (w - body.width * k) / 2, y + (h - body.height * k) / 2, body.width * k, body.height * k); g.restore(); }
   let y = 264 + (890 - lines.length * 190) / 2 + 96; for (const [big, small] of lines) { T(big, 70, y, 640, 88, INK, body ? 370 : W - 140); T(small, 72, y + 48, 400, 34, T2); y += 190; }
-  if (foot) T(foot, 70, H - 116, 500, 34, INK, W - 140); T('Chalkline', 70, H - 56, 600, 28, T2); return new Promise(ok => c.toBlob(ok, 'image/png'));
+  if (foot) T(foot, 70, H - 116, 500, 34, INK, W - 140); T('Full Range', 70, H - 56, 600, 28, T2); return new Promise(ok => c.toBlob(ok, 'image/png'));
 }

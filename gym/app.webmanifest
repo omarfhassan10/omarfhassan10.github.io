@@ -1,6 +1,6 @@
 {
- "name": "Chalkline",
- "short_name": "Chalkline",
+ "name": "Full Range",
+ "short_name": "Full Range",
  "description": "Gym log with a 3D figure that shows every lift.",
  "start_url": "./",
  "scope": "./",

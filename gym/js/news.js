@@ -2,8 +2,9 @@
 import { esc, icon } from './ui.js';
 import * as Db from './store.js';
 import { PRACTICE } from './practice.js';
-export const N = 15, LIST = [
+export const N = 16, LIST = [
   ['30 December 2026', [
+    ['A new name: Full Range', 'Chalkline is now Full Range. Same app, same address, same workouts.', '#/'],
     ['A new look', 'Blue for what you can tap. Red only for the muscles.', '#/'],
     ['Squat, bench and deadlift', 'A new answer to "What matters most?" when you make a plan. Your total is in Strength.', '#/make'],
     ['For women too', 'Say if you are a woman or a man, and your weight and height. The first weights fit you better.', '#/about'],

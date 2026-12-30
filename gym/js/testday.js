@@ -50,10 +50,10 @@ export function next(id, tries, o = {}) {
 }
 // A running test is kept with the unit it was written in, and turned into the unit of today when it is read. The weights of tries that are in the log come from the log
 //   L = the steps as they were planned, est = the estimate, tries = [{ id, w, r, h, miss }], next = { w, r }
-const K = 2.20462, by2 = (from, to) => from === to || (from !== 'kg' && from !== 'lb') ? 1 : to === 'lb' ? K : 1 / K;
+const K = 2.20462262, by2 = (from, to) => from === to || (from !== 'kg' && from !== 'lb') ? 1 : to === 'lb' ? K : 1 / K;
 export function read(t, unit, sets = []) {
-  const e = EX[t.id], k = by2(t.unit, unit), st = C.stepOf(e, unit) || 1, bar = C.isBar(e) ? C.barOf(unit) : st, n = x => Number.isFinite(+x) ? +x : 0, whole = x => Math.min(30, Math.max(1, Math.round(n(x)))), load = w => k === 1 || !(n(w) > 0) ? n(w) : Math.max(bar, down(n(w) * k, st)), log = to => to === 'lb' ? 2.5 : 1.25;
-  const tries = (Array.isArray(t.tries) ? t.tries : []).filter(z => z && typeof z === 'object').map(z => { const q = z.id && sets.find(q => q.id === z.id && !q.x); return { ...z, w: q ? q.w : k === 1 ? n(z.w) : Math.max(log(unit), C.round(n(z.w) * k, log(unit))) }; });
+  const e = EX[t.id], k = by2(t.unit, unit), st = C.stepOf(e, unit) || 1, bar = C.isBar(e) ? C.barOf(unit) : st, n = x => Number.isFinite(+x) ? +x : 0, whole = x => Math.min(30, Math.max(1, Math.round(n(x)))), load = w => k === 1 || !(n(w) > 0) ? n(w) : Math.max(bar, down(n(w) * k, st)), log = .1; /* what was lifted is turned as in the log (store.js toUnit) */
+  const tries = (Array.isArray(t.tries) ? t.tries : []).filter(z => z && typeof z === 'object').map(z => { const q = z.id && sets.find(q => q.id === z.id && !q.x); return { ...z, w: q ? q.w : k === 1 ? n(z.w) : Math.max(log, Math.round(n(z.w) * k * 10) / 10) }; });
   const est = n(t.est) * k, L = Array.isArray(t.L) && t.L.length ? t.L.slice(0, 12).filter(p => p && n(p.w) > 0).map(p => ({ w: load(p.w), r: whole(p.r), rest: n(p.rest), k: p.k === 'try' ? 'try' : 'warm' })) : plan(t.id, est, { unit, kind: t.kind }); return { ...t, unit, est, tries, L, i: n(t.i), next: t.next && n(t.next.w) > 0 ? { w: load(t.next.w), r: whole(t.next.r), k: 'try' } : null };
 }
 // the step that is due: first the warm-ups, then the first try of the plan, then what followed from the last try

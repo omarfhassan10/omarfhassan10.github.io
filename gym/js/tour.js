@@ -4,22 +4,22 @@ import { PRACTICE, enter, leave, due } from './practice.js';
 import { COUNT } from './catalog.js';
 const N = () => COUNT().animated;
 // h = the screen, q = what is lit, tap = the person taps it to go on, ok = and then this is true, free = it can be tried out
-const STEPS = X => [
-  { h: '#/', t: 'How the app works', p: 'A practice workout, about 2 minutes. Your own log is not touched.', go: 'Start' },
-  { h: '#/', q: '#sheet .next', t: 'Your next workout', p: 'Your plan gives the exercises. The app gives the weights.' },
-  { h: '#/', q: '#sheet .foot .big', t: 'Start it', p: 'Tap Start workout. This is practice, so nothing is saved.', tap: 1, ok: () => X.active() && X.route()[0] === 'go' },
-  { h: '#/go', q: '#sheet .coach', t: 'What to lift today', p: 'The app looks at your last workouts. Tap this line to see why.', free: 1 },
-  { h: '#/go', q: '#sheet .cur .steps', t: 'Did it go differently?', p: 'Change the weight or the reps here before you log the set.', free: 1 },
+// the short way first: one workout from start to finish. `more` = only for who asks for the rest at the end
+const STEPS = (X, still = document.documentElement.classList.contains('flat')) => [
+  { h: '#/', t: 'How the app works', p: 'A practice workout, about 1 minute. Your own log is not touched.', go: 'Start' },
+  { h: '#/', q: '#sheet .foot .big', t: 'Your next workout', p: 'Your plan gives the exercises, the app gives the weights. Tap Start workout. This is practice, so nothing is saved.', tap: 1, ok: () => X.active() && X.route()[0] === 'go' },
+  { h: '#/go', q: '#sheet .cur .steps', t: 'Did it go differently?', p: 'Change the weight or the reps here. A set that is logged can be tapped and changed too.', free: 1 },
   { h: '#/go', q: '#bar .big', t: 'Log the set', p: 'Do your set, then tap here.', tap: 1, ok: () => X.active()?.ex.some(e => e.sets.length) },
   { h: '#/go', q: '#bar .rest', t: 'Rest', p: 'The timer starts by itself. Make it longer or shorter, or skip it.', free: 1 },
-  { h: '#/go', q: '#sheet .feel', t: 'How hard was it?', p: 'Tap how many reps you had left. The app uses it for the next weight.', free: 1 },
-  { h: '#/go', q: '#sheet [aria-label="Swap this exercise"]', t: 'Machine taken?', p: 'The arrows show other exercises for the same muscles.' },
   { h: '#/go', q: '#top [data-a="finish"]', t: 'Finish', p: 'Tap Finish at the end. Each set is saved when you log it, so nothing is lost if you close the app.' },
-  { h: '#/exercises', q: '#sheet', head: 180, t: `${N()} exercises`, p: 'Search by name or muscle, or find a machine by its picture.' },
-  { h: '#/exercise/bench-press', q: '#stage', t: 'See how it is done', p: 'Drag him to turn him. Below are the right way and the common mistakes.', free: 1 },
-  { h: '#/progress', q: '#stage', t: 'Progress', p: 'The redder a muscle, the more sets it got in the last 7 days. Your records, goals and numbers are below.' },
-  { h: '#/plans', q: '#sheet [href^="#/make"]', t: 'Plans', p: 'Use a ready plan, or answer a few questions and get your own.' },
-  { h: '#/settings', q: '#sheet [data-a="json"]', t: 'Keep a backup', p: 'Your log is only on this device. Download it now and then.' }
+  { more: 1, h: '#/go', q: '#sheet .coach', t: 'What to lift today', p: 'The app looks at your last workouts. Tap this line to see why.', free: 1 },
+  { more: 1, h: '#/go', q: '#sheet .feel', t: 'How hard was it?', p: 'Tap how many reps you had left. The app uses it for the next weight.', free: 1 },
+  { more: 1, h: '#/go', q: '#sheet [aria-label="Swap this exercise"]', t: 'Machine taken?', p: 'The arrows show other exercises for the same muscles.' },
+  { more: 1, h: '#/exercises', q: '#sheet', head: 180, t: `${N()} exercises`, p: 'Search by name or muscle, or find a machine by its picture.' },
+  { more: 1, h: '#/exercise/bench-press', q: '#stage', t: 'See how it is done', p: (still ? '' : 'Drag him to turn him. ') + 'Below are the right way and the common mistakes.', free: 1 },
+  { more: 1, h: '#/progress', q: still ? '#sheet' : '#stage', head: still ? 220 : undefined, t: 'Progress', p: (still ? 'How many sets each muscle got in the last 7 days.' : 'The redder a muscle, the more sets it got in the last 7 days.') + ' Your records, goals and numbers are below.' },
+  { more: 1, h: '#/plans', q: '#sheet [href^="#/make"]', t: 'Plans', p: 'Use a ready plan, or answer a few questions and get your own.' },
+  { more: 1, h: '#/settings', q: '#sheet [data-a="json"]', t: 'Keep a backup', p: 'Your log is only on this device. Download it now and then.' }
 ];
 // everything the app can do: name, where and what, address when it has a page of its own
 const ALL = [
@@ -73,7 +73,7 @@ const ALL = [
     ['Bring back what was erased', 'For 30 days, in the settings.', '#/settings']]]
 ];
 export default X => {
-  let at = -1, box = null, hole = null, card = null, L = [], step = null, target = null, timer = 0, since = 0, wait = 0, over = false;
+  let ALL1 = [], rest1 = true, at = -1, box = null, hole = null, card = null, L = [], step = null, target = null, timer = 0, since = 0, wait = 0, over = false, off = 0;
   const inside = e => card?.contains(e.target), lit = e => target && (step?.tap || step?.free) && target.contains(e.target);
   const guard = e => { if (!box || inside(e) || lit(e)) return; e.stopImmediatePropagation(); if (e.cancelable) e.preventDefault(); };
   const go = h => { if ((location.hash || '#/') !== h) X.swapTo(h); };
@@ -86,8 +86,8 @@ export default X => {
   const show = (q, b) => { if (step.q === '#stage' || step.head) return void scrollTo(0, 0); const H = innerHeight; if (b.top < 70 || b.bottom > H - 90 && !q.closest('#bar, .foot')) q.scrollIntoView({ block: b.height > H * .5 ? 'start' : 'center', behavior: 'instant' }); };
   function paint() {
     const last = at >= L.length; step = last ? null : L[at]; target = null; since = Date.now(); if (step) go(step.h);
-    card.innerHTML = last ? `<h2>That is how it works</h2><p>Your own log is as you left it.</p><div class="tcol"><button class="big" data-t="end">Done</button><button class="btn wide" data-t="all">Everything it can do</button></div>`
-      : `<h2>${esc(step.t)}</h2><p>${esc(step.p)}</p><div class="trow"><span class="note">${at ? `${at} of ${L.length - 1}` : ''}</span>${step.tap ? '' : `<button class="btn dark" data-t="next">${step.go || 'Next'}</button>`}</div><button class="btn wide" data-t="end">Skip tutorial</button>`;
+    card.innerHTML = last ? `<h2>${rest1 ? 'That is all you need' : 'That is how it works'}</h2><p>${rest1 ? 'You can start now. Or see the other parts: exercises, progress, plans.' : 'Your own log is as you left it.'}</p><div class="tcol"><button class="big" data-t="end">Done</button>${rest1 ? '<button class="btn wide" data-t="rest">Show me the rest</button>' : '<button class="btn wide" data-t="all">Everything it can do</button>'}</div>`
+      : `<h2>${esc(step.t)}</h2><p>${esc(step.p)}</p><div class="trow"><span class="note">${off ? `${at + 1} of ${L.length}` : at ? `${at} of ${L.length - 1}` : ''}</span>${step.tap ? '' : `<button class="btn dark" data-t="next">${step.go || 'Next'}</button>`}</div><button class="btn wide" data-t="end">Skip tutorial</button>`;
     place(); setTimeout(() => { if (!box) return; place(); card.focus({ preventScroll: true }); }, 60);
   }
   function next() { clearInterval(wait); wait = 0; at++; paint(); }
@@ -95,15 +95,15 @@ export default X => {
   // the tap went to the app itself. Go on as soon as the app has done it
   const tapped = () => { const s = step; if (!s?.tap || wait) return; const t0 = Date.now(); wait = setInterval(() => { if (step !== s || Date.now() - t0 > 3000) { clearInterval(wait); wait = 0; } else if (s.ok()) next(); }, 60); };
   function run() {
-    if (!PRACTICE) return; L = STEPS(X); box = document.createElement('div'); box.id = 'tour'; box.innerHTML = '<div class="thole"></div><div class="tcard" tabindex="-1" role="dialog" aria-label="How the app works" aria-live="polite"></div>'; [hole, card] = box.children; document.body.append(box); if (reduced()) box.classList.add('calm');
+    if (!PRACTICE) return; ALL1 = STEPS(X); L = ALL1.filter(s => !s.more); box = document.createElement('div'); box.id = 'tour'; box.innerHTML = '<div class="thole"></div><div class="tcard" tabindex="-1" role="dialog" aria-label="How the app works" aria-live="polite"></div>'; [hole, card] = box.children; document.body.append(box); if (reduced()) box.classList.add('calm');
     for (const k of ['pointerdown', 'mousedown', 'touchstart', 'touchmove', 'wheel', 'click', 'dblclick', 'contextmenu']) addEventListener(k, guard, { capture: true, passive: false });
     addEventListener('keydown', e => { if (e.key === 'Escape') return void quit('#/'); if (e.key !== 'Tab') return; const F = [...card.querySelectorAll('button'), ...(target && (step?.tap || step?.free) ? [target, ...target.querySelectorAll('button, a, input, summary')].filter(q => q.matches('button, a, input, summary')) : [])], i = F.indexOf(document.activeElement); e.preventDefault(); F[(i + (e.shiftKey ? F.length - 1 : 1)) % F.length]?.focus(); }, true);
-    card.onclick = e => { const k = e.target.closest('[data-t]')?.dataset.t; if (k === 'next') next(); else if (k === 'end') quit('#/'); else if (k === 'all') quit('#/guide'); };
+    card.onclick = e => { const k = e.target.closest('[data-t]')?.dataset.t; if (k === 'next') next(); else if (k === 'end') quit('#/'); else if (k === 'rest') { rest1 = false; L = ALL1.filter(s => s.more); at = -1; off = 1; next(); } else if (k === 'all') quit('#/guide'); };
     document.addEventListener('click', e => { if (lit(e)) tapped(); }); addEventListener('hashchange', () => { if (step && !step.tap && (location.hash || '#/') !== step.h) X.swapTo(step.h); }); // back, or a link: stay with the walkthrough
     timer = setInterval(place, 80); addEventListener('resize', place); next();
   }
   function guide() {
-    X.topBar(); X.el.sheet.innerHTML = `<h1 style="margin-top:4px">How the app works</h1><p class="note" style="margin-top:6px">A walkthrough with a practice workout, about 2 minutes. Your own log is not touched.</p>${ALL.map(([t, l]) => `<section><h2>${t}</h2><ul class="list" style="margin-top:4px">${l.map(([n, p, h]) => { const b = `<div class="g"><h3>${esc(n)}</h3><p>${esc(p)}</p></div>`; return `<li>${h ? `<a class="item" href="${h}">${b}${icon('next')}</a>` : `<div class="item">${b}</div>`}</li>`; }).join('')}</ul></section>`).join('')}${X.foot('<button class="big" data-a="tour">Show me around</button>')}`;
+    X.topBar(); X.el.sheet.innerHTML = `<h1 style="margin-top:4px">How the app works</h1><p class="note" style="margin-top:6px">A walkthrough with a practice workout, about 1 minute, or 2 with everything. Your own log is not touched.</p>${ALL.map(([t, l]) => `<section><h2>${t}</h2><ul class="list" style="margin-top:4px">${l.map(([n, p, h]) => { const b = `<div class="g"><h3>${esc(n)}</h3><p>${esc(p)}</p></div>`; return `<li>${h ? `<a class="item" href="${h}">${b}${icon('next')}</a>` : `<div class="item">${b}</div>`}</li>`; }).join('')}</ul></section>`).join('')}${X.foot('<button class="big" data-a="tour">Show me around</button>')}`;
   }
   return {
     run, views: { guide }, acts: { tour() { enter(); } },

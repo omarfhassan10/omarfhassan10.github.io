@@ -137,3 +137,8 @@ dialog.sheet:focus { outline: none; }
 .chips.quick { margin-bottom: 0; }
 /* the plan before it is used: the exercise, and arrows to replace it */
 .exr { display: flex; align-items: center; gap: 6px; } .exr .item { flex: 1; min-width: 0; } .kp { background: #fff; } .kp img { width: 100%; height: 100%; object-fit: contain; }
+#sheet input[aria-invalid=true] { box-shadow: inset 0 0 0 2px var(--danger); color: var(--danger); border-radius: 10px; }
+/* no 3D: a still picture fills the box */
+html.flat #nogl { display: block; inset: 0; transform: none; } html.flat #nogl img { width: 100%; height: 100%; object-fit: contain; display: block; } html.flat #nogl img.st { object-position: 26% 50%; padding: 10px 0; } html.flat body.prg #nogl img.st { object-position: 50% 50%; } html.flat[data-theme=dark] #nogl img { filter: brightness(.93); }
+.newl { margin: 4px 0 2px; } .newl .ic svg { width: 18px; height: 18px; color: var(--t2); }
+@media (min-width: 900px), (min-width: 600px) and (max-height: 500px) { html.flat body.prg #nogl img.st { object-position: 12% 50%; } }

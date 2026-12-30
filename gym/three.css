@@ -39,3 +39,16 @@ body.film { --sh: clamp(140px, 27svh, 330px); }
 @media (max-height: 500px) { .tcard { width: min(320px, calc(100vw - 24px)); padding: 12px 16px 14px; } }
 .calm .thole, .calm .tcard { transition: none; }
 .hero1 .link.quiet { width: 100%; }
+
+/* ---- the blue look (30 Dec 2026, chosen by Omar). Blue = what can be tapped, what is chosen, and his own numbers in charts. Red = muscles, nothing else */
+h1 { font-weight: 760; font-stretch: 110%; font-size: 33px; line-height: 1.06; letter-spacing: -.03em; } h2 { font-weight: 700; font-size: 21px; letter-spacing: -.02em; }
+.nm h1 { font-size: 22px; font-weight: 720; font-stretch: 106%; letter-spacing: -.02em; } .hero1 h1 { font-size: 38px; } #moment h1 { font-size: 27px; }
+.sheet h2, dialog h2 { font-size: 20px; } .big { font-weight: 660; border-radius: 16px; }
+@media (max-width: 374px) { h1 { font-size: 29px; } .hero1 h1 { font-size: 32px; } }
+#nav a[aria-current] { color: var(--ac); } .stats strong { color: var(--ac); font-weight: 740; } .stats strong em { color: var(--t2); }
+.chart .ln { stroke: var(--ac); stroke-width: 3; } .chart .pt { fill: var(--ac); } .chart .gt { stroke: var(--ac); } .chart .co.now { fill: var(--ac); } .chart .ar { fill: var(--ac); opacity: .13; stroke: none; } .key i { border-top-color: var(--ac); }
+.bars .track i, .prog i, .lv i, .segs .on, .mons .top i { background: var(--ac); } .bars .track { height: 8px; border-radius: 5px; } .bars .track i { border-radius: 5px; }
+.bars.mu .track i { background: #e0331f; } .exl [aria-current=true] h3::after, .dots i { background: var(--ac); } .ring .r1 { stroke: var(--ac); } .bdg circle { stroke: var(--ac); }
+input[type=range]::-webkit-slider-thumb { background: var(--ac); } input[type=range]::-moz-range-thumb, input[type=range]::-moz-range-progress { background: var(--ac); }
+.seg button[aria-pressed=true] { color: var(--ac); } .adv, .cur { background: var(--so); } .toast button, #toast button { color: inherit; }
+.line p.b3 { font-size: 22px; font-weight: 720; color: var(--ac); }

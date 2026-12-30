@@ -55,7 +55,7 @@ const from = (p, now) => { const d = PERIODS[p]?.[1] ?? Infinity; return d === I
 const list = (S, a = -Infinity, b = Infinity) => Object.values(S).filter(s => !s.x && s.t0 >= a && s.t0 < b && C.did(s)).sort((x, y) => x.t0 - y.t0);
 export const median = a => { if (!a.length) return null; const b = [...a].sort((x, y) => x - y), m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
 const sum = (a, f = x => x) => a.reduce((x, y) => x + f(y), 0), r1 = x => Math.round(x * 10) / 10;
-const counted = e => !e.time && !e.dist && !e.cardio && !e.quiet, kgs = (e, q) => !counted(e) || e.assist ? 0 : ((q.w || 0) * q.r + C.dropKg(q)) * (e.kind === 'dumbbell' && !e.one ? 2 : 1), reps = (e, q) => counted(e) ? q.r + sum(q.d || [], z => z.r) : 0;
+const counted = e => !e.time && !e.dist && !e.cardio && !e.quiet, kgs = (e, q) => !counted(e) || e.assist ? 0 : (C.exact(q) * q.r + C.dropKg(q)) * (e.kind === 'dumbbell' && !e.one ? 2 : 1), reps = (e, q) => counted(e) ? q.r + sum(q.d || [], z => z.r) : 0;
 const entries = s => s.ex.filter(x => !x.x && EX[x.id]);
 // soft = a lighter week, a shortened workout or a sore place: it stays in the chart, but says nothing about getting stronger or weaker
 export const soft = s => !!(s && (s.light || s.short || s.sore));

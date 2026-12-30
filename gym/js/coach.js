@@ -5,7 +5,7 @@ export const DAY = 864e5, WARM = 'w';
 export const round = (x, s) => s ? Math.round(Math.round(x / s) * s * 1000) / 1000 : x;
 export const fmt = x => String(Math.round(x * 100) / 100);
 export const stepOf = (e, unit) => !e.step ? 0 : e.cardio ? .5 : unit === 'lb' ? (e.kind === 'barbell' || e.kind === 'machine' || e.kind === 'cable' || e.kind === 'body' ? 5 : e.step >= 2 ? 5 : 2.5) : e.step;
-export const CFG = { bar: null }; export const barOf = unit => CFG.bar ?? (unit === 'lb' ? 45 : 20);
+export const CFG = { bar: null, body: null }; /* body: day -> body weight in the unit of the log, or null */ export const barOf = unit => CFG.bar ?? (unit === 'lb' ? 45 : 20);
 export const isBar = e => e.kind === 'barbell' && (!e.mode || e.mode === 'weight');
 const SMALL = e => !e.heavy && /curl|raise|crusher|pullover|upright|jm-press|french|extension/.test(e.id); // lifts for which many people find an empty bar too heavy
 export const isBody = e => e.kind === 'body' || !e.step; // nothing to load, or only extra weight
@@ -23,6 +23,8 @@ export const sure = e => work(e).filter(s => !s.q);
 // How hard was it: 1 easy (4 or more reps left), 2 good (2 or 3), 3 hard (1), 4 nothing left. A set to failure counts as nothing left.
 export const FEEL = [['', ''], ['Easy', '4+ left'], ['Good', '2-3 left'], ['Hard', '1 left'], ['Nothing', 'left']], feelText = h => h === 4 ? 'Nothing left' : FEEL[h]?.[0] || '';
 export const feelOf = s => s ? s.f ? 4 : s.h || 0 : 0;
+// did this day show a limit: a hard set, or 2 reps fewer than an earlier set with the same weight
+export const limitSeen = sets => sets.some((q, i) => feelOf(q) >= 3 || sets.slice(0, i).some(z => (z.w || 0) === (q.w || 0) && z.r - q.r >= 2));
 // Drops belong to the set above them. A set with drops is one hard set. Its drops add to the kilos lifted, never to records, the estimated max or the coach's next weight.
 export const dropKg = (s, two = 1) => (s.d || []).reduce((a, z) => a + z.w * z.r * two, 0);
 // lifts where a missed rep can hold the person under the bar
@@ -37,7 +39,14 @@ export function history(sessions, id, before = Infinity) { // newest first: [{t,
 export const topWeight = sets => Math.max(0, ...sets.map(s => s.w || 0));
 const least = sets => Math.min(...sets.map(s => s.w || 0)); // for machines that help: less weight is harder
 const list = r => r.length > 1 && r.every(x => x === r[0]) ? `${r.length} × ${r[0]}` : r.join(', ');
-export const best = sets => Math.max(0, ...sets.map(s => orm(s.w, s.r))), bestRec = sets => Math.max(0, ...sets.map(s => ormRec(s.w, s.r, s.t)));
+// lifts where the body goes up too. SHARE: how much of the body weight is moved (pull-ups and dips: all of it, as in the studies; push-ups were measured on a force plate, training.json body-share).
+// The weight on the belt alone says nothing about strength: from 2.5 to 10 kg is not four times as strong. So the estimate counts body and belt together, and without a known body weight there is none.
+export const SHARE = { 'pull-up': 1, 'chin-up': 1, 'wide-grip-pull-up': 1, 'neutral-grip-pull-up': 1, 'weighted-pull-up': 1, 'weighted-chin-up': 1, dip: 1, 'weighted-dip': 1, 'straight-bar-dip': 1, 'ring-dip': 1, 'push-up': .64, 'weighted-push-up': .64, 'knee-push-up': .49 };
+// a plate in these makes them harder, but it is only a part of what the muscles hold, and nobody measured how much: the heaviest set is shown, no estimate
+const PLATE = new Set(['back-extension', 'weighted-back-extension', 'weighted-sit-up', 'weighted-crunch', 'weighted-russian-twist']);
+export const noMax = e => PLATE.has(e.id) || !!SHARE[e.id] && !CFG.body?.(Date.now()), loadOf = (e, s) => { const k = e && SHARE[e.id]; if (!k) return e && PLATE.has(e.id) ? 0 : s.w || 0; const b = CFG.body?.(s.t || Date.now()); return b > 0 ? b * k + (s.w || 0) : 0; };
+export const ormOf = (e, s) => orm(loadOf(e, s), s.r);
+export const best = (sets, e) => Math.max(0, ...sets.map(s => ormOf(e, s))), bestRec = (sets, e) => Math.max(0, ...sets.map(s => ormRec(e ? loadOf(e, s) : s.w, s.r, s.t)));
 // after a break, counted from the last time with this exercise (training.json break-return). First step that fits: [days, part of the weight, sets]
 const MOST = Math.max(...num('reps-size').range), BREAK = num('break-return').steps, stepBack = gap => BREAK.find(b => b.days === null || gap <= b.days), ONE = .1; // ONE: a step up of more than 10% waits for 2 more reps (training.json progress)
 const wasBreak = (H, i) => H[i + 1] && Math.floor((H[i].t - H[i + 1].t) / DAY) > BREAK[0].days;
@@ -126,15 +135,16 @@ export function reply(e, s, left, unit) {
 // warm-up steps for barbell lifts
 export function warmup(w, unit = 'kg') { const b = barOf(unit), st = unit === 'kg' ? 2.5 : 5; if (w < b * 1.9) return w > b ? [[b, 8]] : []; const out = [[b, 10]]; for (const [f, r] of [[.5, 5], [.7, 3], [.85, 2]]) { const x = round(w * f, st); if (x > out[out.length - 1][0] + st && x < w) out.push([x, r]); } return out; }
 // personal records for one new set against everything before it
-export function records(sessions, id, set, sid) {
-  const prev = []; for (const s of Object.values(sessions)) if (!s.x) for (const e of s.ex) if (e.id === id && !e.x) for (const q of sure(e)) if (q !== set && q.id !== set.id && q.t <= set.t) prev.push(q); const e = EX[id], out = [], w = set.w || 0; if (!prev.length || set.k === WARM || set.q || e.quiet) return [];
-  if (e.cardio) { const d = topWeight(prev), t = Math.max(...prev.map(q => q.r)); if (w > d && d > 0) out.push({ k: 'far', was: d, now: w }); else if (set.r > t) out.push({ k: 'long', was: t, now: set.r }); return out; }
-  if (e.assist) { const m = least(prev); if (w < m && set.r >= 5) out.push({ k: 'help', was: m, now: w }); else { const p = prev.filter(q => (q.w || 0) <= w), t = p.length ? Math.max(...p.map(q => q.r)) : 0; if (p.length && set.r > t) out.push({ k: 'reps', was: t, now: set.r, w }); } return out; }
-  if (e.dist || (e.time && w)) { const mw = topWeight(prev); if (w > mw) out.push({ k: 'weight', was: mw, now: w }); else { const p = prev.filter(q => (q.w || 0) >= w), t = p.length ? Math.max(...p.map(q => q.r)) : 0; if (p.length && set.r > t) out.push({ k: e.time ? 'time' : 'dist', was: t, now: set.r }); } return out; }
-  if (e.time) { const m = Math.max(...prev.map(q => q.r)); if (set.r > m) out.push({ k: 'time', was: m, now: set.r }); return out; }
-  const mw = topWeight(prev); if (w > mw) out.push({ k: 'weight', was: mw, now: w }); const old = set.t < RULE2, mo = old ? bestRec(prev) : best(prev), o = old ? ormRec(w, set.r, set.t) : orm(w, set.r); if (mo > 0 && o > mo + 1e-6) out.push({ k: 'orm', was: mo, now: o }); const same = prev.filter(q => (q.w || 0) >= w), mr = same.length ? Math.max(...same.map(q => q.r)) : 0; if (same.length && set.r > mr) out.push({ k: 'reps', was: mr, now: set.r, w }); return out;
+export function records(sessions, id, set, sid) { // was = the best before this day, and only what beats this day's earlier sets too is said. So a weight that is new today gives no record in reps by its second set
+  const L = [], key = t => dayKey(t); let day = null; for (const s of Object.values(sessions)) if (!s.x) for (const e of s.ex) if (e.id === id && !e.x) { if (e.sets?.some(q => q === set || q.id === set.id)) day = key(s.t0); for (const q of sure(e)) if (q !== set && q.id !== set.id && q.t <= set.t) L.push([key(s.t0), q]); } day ??= key(set.t);
+  const prev = L.map(x => x[1]), P = L.filter(x => x[0] !== day).map(x => x[1]), e = EX[id], out = [], w = set.w || 0, most = a => a.length ? Math.max(...a.map(q => q.r)) : 0, add = (k, ok, was, now, x) => { if (ok) out.push({ k, was, now, ...x }); }; if (!P.length || set.k === WARM || set.q || e.quiet) return [];
+  if (e.cardio) { const d = topWeight(P); if (w > d && d > 0) add('far', w > topWeight(prev), d, w); else add('long', set.r > most(prev), most(P), set.r); return out; }
+  if (e.assist) { const m = least(P), f = q => (q.w || 0) <= w; if (w < m && set.r >= 5) add('help', w < least(prev), m, w); else add('reps', most(P.filter(f)) && set.r > most(prev.filter(f)), most(P.filter(f)), set.r, { w }); return out; }
+  const f = q => (q.w || 0) >= w, t = most(P.filter(f)), more = t && set.r > most(prev.filter(f)), mw = topWeight(P); if (e.dist || e.time && w) { if (w > mw) add('weight', w > topWeight(prev), mw, w); else add(e.time ? 'time' : 'dist', more, t, set.r); return out; }
+  if (e.time) { add('time', set.r > most(prev), most(P), set.r); return out; }
+  add('weight', w > topWeight(prev), mw, w); const old = set.t < RULE2, own = SHARE[id] || PLATE.has(id), /* only what was really done: weight and reps */ b = a => own ? 0 : old ? bestRec(a) : best(a), o = old ? ormRec(w, set.r, set.t) : orm(w, set.r); add('orm', b(P) > 0 && o > b(prev) + 1e-6, b(P), o); add('reps', more, t, set.r, { w }); return out;
 }
-export function bests(sessions) { const out = {}; for (const s of Object.values(sessions).filter(s => !s.x).sort((a, b) => a.t0 - b.t0)) for (const e of s.ex) if (!e.x && EX[e.id]) for (const q of sure(e)) { const b = out[e.id] ||= { w: 0, orm: 0, r: 0 }, X = EX[e.id]; if ((q.w || 0) > b.w) { b.w = q.w; b.wr = q.r; b.wt = q.t; } const o = X.time || X.dist || X.cardio || X.assist ? 0 : orm(q.w, q.r); if (o > b.orm) { b.orm = o; b.ow = q.w; b.or = q.r; b.ot = q.t; } if (!q.w && q.r > b.r) { b.r = q.r; b.rt = q.t; } } return out; }
+export function bests(sessions) { const out = {}; for (const s of Object.values(sessions).filter(s => !s.x).sort((a, b) => a.t0 - b.t0)) for (const e of s.ex) if (!e.x && EX[e.id]) for (const q of sure(e)) { const b = out[e.id] ||= { w: 0, orm: 0, r: 0 }, X = EX[e.id]; if ((q.w || 0) > b.w) { b.w = q.w; b.wr = q.r; b.wt = q.t; } const o = X.time || X.dist || X.cardio || X.assist ? 0 : ormOf(X, q); if (o > b.orm) { b.orm = o; b.ow = q.w; b.or = q.r; b.ot = q.t; } if (!q.w && q.r > b.r) { b.r = q.r; b.rt = q.t; } } return out; }
 // sets per muscle: a main muscle gets 1 for each set, a helping muscle gets a half
 // a circuit has no weights and no counted reps, so one work interval counts as half a set for the muscles, and it is never a "hard set"
 export function muscles(sessions, from, to = Infinity) { const m = {}; let sets = 0; for (const s of Object.values(sessions)) if (!s.x && s.t0 >= from && s.t0 < to) for (const c of s.c?.ex || []) if (EX[c.id] && c.n && !EX[c.id].quiet && EX[c.id].kind !== 'cardio') { for (const g of main(EX[c.id])) m[g] = (m[g] || 0) + c.n / 2; for (const g of help(EX[c.id])) m[g] = (m[g] || 0) + c.n / 4; } for (const s of Object.values(sessions)) if (!s.x && s.t0 >= from && s.t0 < to) for (const e of s.ex) if (!e.x && EX[e.id] && trains(EX[e.id])) { const n = work(e).length; sets += n; if (n) { for (const g of main(EX[e.id])) m[g] = (m[g] || 0) + n; for (const g of help(EX[e.id])) m[g] = (m[g] || 0) + n / 2; } } return { m, sets }; }
@@ -144,10 +154,16 @@ export const dayKey = t => { const d = new Date(t); return `${d.getFullYear()}-$
 export function weeks(sessions, n = 12, now = Date.now()) { // rolling 7-day blocks that end today
   const end = new Date(now); end.setHours(24, 0, 0, 0); const E = end.getTime(), out = Array.from({ length: n }, () => new Set()); for (const s of Object.values(sessions)) { if (s.x || !did(s)) continue; const k = Math.floor(Math.round((E - new Date(s.t0).setHours(24, 0, 0, 0)) / DAY) / 7); /* whole days, so summer time does not move one */ if (k >= 0 && k < n) out[n - 1 - k].add(dayKey(s.t0)); } return out.map(x => x.size); }
 export function needsLight(sessions, now = Date.now(), level) { const v = levelNow(sessions, level, now); if (v !== 'middle' && v !== 'long') return false; const w = weeks(sessions, 7, now); return w.slice(0, 6).every(x => x >= 2); }
-export function trend(sessions, id) { const H = history(sessions, id), k = EX[id] && trendKind(EX[id], H.flatMap(h => h.sets)); return H.filter(h => k !== 'orm' || best(h.sets) > 0).map(h => ({ t: h.t, sid: h.sid, v: k === 'top' ? topWeight(h.sets) : trendOf(EX[id], h.sets), sets: h.sets })).reverse(); }
+export const trend = (sessions, id) => EX[id] ? lineOf(EX[id], history(sessions, id)).line : [];
+// The line of one exercise from its days (H, any order): { k: what it shows, w: the weight for holds and carries, line: oldest first }. One rule for all pages, so two pages never show two different lines
+//   km: only days with a distance. Holds and carries: only the weight that was used on most days, because 45 seconds with 10 kg are not less than 60 without
+export function lineOf(e, H) { const k = trendKind(e, H.flatMap(h => h.sets)); let w = 0, D = H; if (e.time || e.dist) { const n = new Map(); for (const h of [...H].sort((a, b) => b.t - a.t)) for (const x of new Set(h.sets.map(s => s.w || 0))) n.set(x, (n.get(x) || 0) + 1); for (const [x, c] of n) if (c > (n.get(w) || 0)) w = x; D = H.map(h => ({ ...h, sets: h.sets.filter(s => (s.w || 0) === w) })).filter(h => h.sets.length); } return { k, w, line: D.map(h => ({ t: h.t, sid: h.sid, v: valueOf(e, h.sets, k), sets: h.sets })).filter(p => p.v > 0 || k === 'help').sort((a, b) => a.t - b.t) }; }
+// A set of 11 or 12 reps proves at least the estimate of 10 reps. So the best days of a plan with 8 to 12 reps stay in the line
+export const lineMax = (sets, e) => Math.max(0, ...sets.map(s => s.r > ORM.good && s.r <= ORM.old ? orm(loadOf(e, s), ORM.good) : ormOf(e, s)));
+export const lineReps = (sets, e) => { let m = 0, r = 0; for (const s of sets) { const v = lineMax([s], e); if (v > m) { m = v; r = Math.min(s.r, ORM.good); } } return r; }; // the reps of that set
+export const valueOf = (e, sets, k) => k === 'orm' ? lineMax(sets, e) : k === 'top' || k === 'km' ? topWeight(sets) : k === 'help' ? least(sets) : Math.max(0, ...sets.map(s => s.r));
 // what the line in the chart shows: help left, kilometres or minutes, seconds, metres, or the estimated one-rep max
-export const trendKind = (e, all) => e.assist ? 'help' : e.cardio ? (all.some(s => s.w) ? 'km' : 'min') : e.time ? 'time' : e.dist ? 'dist' : !topWeight(all) ? 'reps' : all.filter(s => orm(s.w, s.r)).length * 2 >= all.filter(s => s.w > 0).length ? 'orm' : 'top'; // top: more than half of the sets have 11 or more reps, so the line shows the heaviest set
-const trendOf = (e, sets) => e.assist ? least(sets) : e.cardio ? topWeight(sets) || Math.max(...sets.map(s => s.r)) : e.time || e.dist || !best(sets) ? Math.max(...sets.map(s => s.r)) : best(sets);
+export const trendKind = (e, all) => e.assist ? 'help' : e.cardio ? (all.some(s => s.w) ? 'km' : 'min') : e.time ? 'time' : e.dist ? 'dist' : SHARE[e.id] && !noMax(e) && all.filter(s => s.r <= ORM.old).length * 4 >= all.length * 3 ? 'orm' : !topWeight(all) ? 'reps' : noMax(e) || SHARE[e.id] ? 'top' : all.filter(s => s.w > 0 && s.r <= ORM.old).length * 2 >= all.filter(s => s.w > 0).length ? 'orm' : 'top'; // top: more than half of the sets have 13 or more reps, so the line shows the heaviest set
 export const volume = s => s.ex.filter(e => !e.x && EX[e.id] && !EX[e.id].time && !EX[e.id].dist && !EX[e.id].cardio && !EX[e.id].assist && !EX[e.id].quiet).reduce((a, e) => a + work(e).reduce((b, q) => b + ((q.w || 0) * q.r + dropKg(q)) * (EX[e.id]?.kind === 'dumbbell' && !EX[e.id].one ? 2 : 1), 0), 0);
 // ---- sets per muscle a week. By experience (training.json sets-level). A log of more than half a year and 40 workouts counts as "middle", more than two years as "long", even if nobody answered the question.
 export const BIG = ['chest', 'lats', 'midback', 'fdelt', 'sdelt', 'rdelt', 'biceps', 'triceps', 'abs', 'glutes', 'quads', 'hams', 'calves'];

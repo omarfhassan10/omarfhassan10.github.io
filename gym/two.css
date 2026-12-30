@@ -113,3 +113,4 @@ body.home #nogl, body.prg #nogl { top: auto; bottom: 14px; transform: none; font
 dialog.sheet:focus { outline: none; }
 /* a page without "Right way": the text keeps its distance from the line above */
 #forms:empty + #right { margin-top: 14px; }
+.whenw { display: block; font-size: 28px; font-weight: 640; letter-spacing: -.02em; line-height: 1.15; font-variant-numeric: tabular-nums; } .wst { background: var(--ct); } .wlk { color: inherit; text-decoration: none; }

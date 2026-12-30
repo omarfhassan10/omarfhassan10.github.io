@@ -28,7 +28,10 @@ const ALL = [
     ['Something hurts', 'Tap the place on the man. Exercises that load it are changed or left out.', '#/hurt'],
     ['Surprise me', 'Today, Adjust. Other exercises for the same muscles, only for today.', '#/'],
     ['My gym', 'Choose the equipment you have. Plans and swaps use only that.', '#/gym'],
-    ['Make me a plan', 'A few questions, then a plan for your days and your gym.', '#/make']]],
+    ['Make me a plan', 'A few questions, then a plan for your days and your gym.', '#/make'],
+    ['Plan check', 'On the page of a plan. What it lacks, and one tap to add it.', '#/plans'],
+    ['Questions about your plan', 'On Today, at most one a week: too few sets, no progress, or an exercise you always leave out. Nothing changes without your yes.'],
+    ['Plans from before', 'At the end of the list of plans. Deleted plans, and how a plan was before you changed it.', '#/oldplans']]],
   ['In a workout', [
     ['Warm-up', 'Five minutes for the muscles of today. First in the list of the workout.'],
     ['Swap', 'The arrows beside the name. Other exercises for the same muscles.'],
@@ -57,10 +60,15 @@ const ALL = [
     ['More sets or fewer?', 'What went with faster gains in your log. At the end of Muscles.', '#/stats/muscles'],
     ['Records', 'All of them, with their day. Progress shows what is in reach next workout.', '#/stats/records'],
     ['Body weight', 'Then pull-ups and dips count your body, and you see your strength for your weight.', '#/stats/body'],
+    ['Measurements', 'Arm, chest, waist and more, with a tape.', '#/sizes'],
+    ['Rose fastest', 'Which exercises got stronger the fastest. In Strength.', '#/stats/strength'],
+    ['Badges', 'Real things from your log, and everything you ever lifted.', '#/badges'],
+    ['Weekly challenge', 'One small goal on Today. You can change it or turn it off in the settings.'],
     ['Totals and best conditions', 'When you lift best: time of day, days of rest.', '#/stats/totals'],
     ['Months and years', 'Progress, further down. A look back at each one.', '#/progress'],
     ['Photos', 'They stay on this device.', '#/photos']]],
-  ['Your log', [['Backup', 'Download log, and load it on a new phone.', '#/settings']]]
+  ['Your log', [['Backup', 'Download log, and load it on a new phone.', '#/settings'],
+    ['Bring back what was erased', 'For 30 days, in the settings.', '#/settings']]]
 ];
 export default X => {
   let at = -1, box = null, hole = null, card = null, L = [], step = null, target = null, timer = 0, since = 0, wait = 0, over = false;

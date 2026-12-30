@@ -114,3 +114,20 @@ dialog.sheet:focus { outline: none; }
 /* a page without "Right way": the text keeps its distance from the line above */
 #forms:empty + #right { margin-top: 14px; }
 .whenw { display: block; font-size: 28px; font-weight: 640; letter-spacing: -.02em; line-height: 1.15; font-variant-numeric: tabular-nums; } .wst { background: var(--ct); } .wlk { color: inherit; text-decoration: none; }
+
+/* a question about the plan, the check of a plan, the challenge, badges, measurements, the ranking */
+.adv { padding: 16px; border-radius: 16px; background: var(--stage); }
+.adv h3 { font-size: 18px; } .adv > p { margin-top: 4px; } .adv .note { margin-top: 6px; } .adv .btn { background: var(--bg); } .adv .btn.ink { background: var(--btn); color: var(--bt); }
+.adv details { margin-top: 8px; }
+.chal .link { min-height: 44px; margin: -10px 0; } .chs { font-size: 17px; margin-top: 2px; }
+.chk > details > summary { display: flex; align-items: center; min-height: 60px; } .chk > details > summary p { color: var(--t2); font-size: 14px; } .chk .btn { margin-top: 12px; } .chk .note { margin-top: 8px; }
+.ckl { list-style: none; margin: 4px 0 0; padding: 0; } .ckl li { display: flex; gap: 12px; padding: 9px 0; align-items: flex-start; } .ckl svg { width: 18px; height: 18px; flex: none; margin-top: 3px; color: var(--soft); } .ckl .warn svg { color: var(--danger); } .ckl .fine svg { color: var(--ink); }
+.bdgs { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 8px; }
+.bdgs button { width: 100%; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; min-height: 124px; } .bdgs strong { font-size: 14px; font-weight: 600; line-height: 1.2; margin-top: 6px; } .bdgs small { font-size: 13px; color: var(--t2); line-height: 1.25; }
+.bdg { position: relative; display: inline-flex; width: 72px; height: 72px; align-items: center; justify-content: center; flex: none; } .bdg svg { position: absolute; inset: 0; } .bdg circle { fill: none; stroke: var(--ink); stroke-width: 3; } .bdg circle + circle { stroke-width: 1; opacity: .35; } .bdg b { font-size: 21px; font-weight: 650; letter-spacing: -.02em; font-variant-numeric: tabular-nums; } .bdg b.sm { font-size: 16px; }
+.bdg.open circle { stroke: var(--ct); stroke-width: 2; } .bdg.open b { color: var(--t2); font-weight: 500; }
+.row .bdg { transform: scale(.72); margin: -10px; }
+.rank { list-style: none; margin: 6px 0 0; padding: 0; } .rank a { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; text-decoration: none; border-bottom: 1px solid var(--hl); } .rank li:last-child a { border: 0; } .rank small { display: block; font-size: 13.5px; font-weight: 400; color: var(--t2); } .rank b { font-weight: 600; } .rank .num { text-align: right; }
+.szf { display: grid; gap: 8px; margin-top: 10px; } .szf label { display: grid; grid-template-columns: 1fr 150px; align-items: center; gap: 12px; }
+.szr { margin-top: 12px; border-top: 1px solid var(--hl); }
+.bin { padding: 14px 16px; border-radius: 16px; background: var(--stage); } .bin .btn { margin-top: 10px; background: var(--bg); } .bin .link { min-height: 44px; }

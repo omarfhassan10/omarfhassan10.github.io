@@ -120,3 +120,5 @@ export function sayLack(lack) {
   if (of('kit', none).length) out.push(`No exercise for ${join(nm(of('kit', none)))} with this equipment.`); if (of('kit', some).length) out.push(`Only a few sets for ${join(nm(of('kit', some)))} with this equipment.`); if (of('hurts', none).length) out.push(`Left out because of the sore place: ${join(nm(of('hurts', none)))}.`); if (of('hurts', some).length) out.push(`Fewer sets because of the sore place: ${join(nm(of('hurts', some)))}.`);
   if (t.length) out.push(`Under 4 sets a week for ${join(nm(t))}.${fix('minutes') && fix('day') ? ' More minutes or one more day would fix it.' : fix('minutes') ? ' More minutes would fix it.' : fix('day') ? ' One more day would fix it.' : ''}`); return out.join(' ') || null;
 }
+// sets of reps for one small exercise that is added to a plan by hand or by planfix.js
+export const repsOf = (id, level) => { const r = reps(EX[id], clean({ level }), false); return [r[0], r[1]]; };

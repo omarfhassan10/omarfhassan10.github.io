@@ -6,7 +6,9 @@ import weight from './weight.js';
 import make from './make.js';
 import warm from './warm.js';
 import numbers from './numbers.js';
+import planview from './planview.js';
+import funview from './funview.js';
 export default X => {
-  const T = {}; T.gym = gym(X, T); T.adjust = adjust(X, T); T.weight = weight(X, T); T.pain = pain(X, T); T.make = make(X, T); T.warm = warm(X, T); T.numbers = numbers(X, T);
-  const P = [T.gym, T.adjust, T.pain, T.make, T.warm, T.numbers]; T.views = Object.assign({}, ...P.map(p => p.views)); T.acts = Object.assign({}, ...P.map(p => p.acts)); T.frame = () => T.pain.frame(); T.leave = r => T.warm.leave(r); return T;
+  const T = {}; T.gym = gym(X, T); T.adjust = adjust(X, T); T.weight = weight(X, T); T.pain = pain(X, T); T.make = make(X, T); T.warm = warm(X, T); T.numbers = numbers(X, T); T.plan = planview(X, T); T.fun = funview(X, T);
+  const P = [T.gym, T.adjust, T.pain, T.make, T.warm, T.numbers, T.plan, T.fun]; T.views = Object.assign({}, ...P.map(p => p.views)); T.acts = Object.assign({}, ...P.map(p => p.acts)); T.frame = () => T.pain.frame(); T.leave = r => T.warm.leave(r); return T;
 };

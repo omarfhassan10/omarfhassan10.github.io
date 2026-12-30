@@ -129,7 +129,7 @@ section { margin-top: 32px; }
 .g { flex: 1; min-width: 0; }
 .wrap { flex-wrap: wrap; }
 .line { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-.line > :last-child { color: var(--t2); font-size: 14px; text-align: right; }
+.line > :last-child:not(:first-child) { color: var(--t2); font-size: 14px; text-align: right; }
 .list > li { border-top: 1px solid var(--hl); }
 .list > li:first-child { border-top: 0; }
 .item { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 66px; padding: 6px 0; text-decoration: none; }

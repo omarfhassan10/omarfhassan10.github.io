@@ -168,7 +168,7 @@ export function reach(S, id, target, o = {}) {
 }
 export function next(S, id, o = {}) { // the level comes from the filter when there is enough, before that from the middle of the last 4 weeks
   const now = o.now ?? Date.now(), A = past(S, now), L = asLog(A), unit = unitOf(A, o), level = C.levelNow(L, o.level, now), e = EX[id], l = e && C.trains(e) && !e.assist ? T.lift(L, id, 'all', now, level) : null, P = l?.kind === 'orm' ? l.line.filter(p => !p.soft) : []; if (!P.length) return null;
-  const q = line(L, id, now, level), z = P[P.length - 1].t, v = q.why ? T.median(P.filter(p => z - p.t < 28 * DAY).map(p => p.v)) : Math.exp(follow(q, level, now, o.level).x[0] / 100), R = V('round')[unit === 'lb' ? 'lb' : 'kg'], st = R.filter(r => r <= v * V('big')).pop() || R[0]; return { target: C.round(Math.ceil(v * V('close') / st - 1e-9) * st, .5), step: st, now: v, unit };
+  const q = line(L, id, now, level), z = P[P.length - 1].t, v = q.why ? T.median(P.filter(p => z - p.t < 28 * DAY).map(p => p.v)) : Math.exp(follow(q, level, now, o.level).x[0] / 100), R = V('round')[unit === 'lb' ? 'lb' : 'kg'], st = R.filter(r => r <= v * V('big')).pop() || R[0]; const best = Math.max(v, ...P.filter(p => z - p.t < 56 * DAY).map(p => p.v)); /* never a weight that the line on the same page has already passed */ return { target: C.round(Math.max(Math.ceil(v * V('close') / st - 1e-9), Math.floor(best / st + 1e-9) + 1) * st, .5), step: st, now: v, unit };
 }
 
 // ---------------------------------------------------------------- your strength type

@@ -17,7 +17,7 @@ const move = (h, d) => ({ ...h, at: h.at.clone().add(d) });
 // ---------------------------------------------------------------- the weight beside or in front of the legs, not in them
 fix('kettlebell-romanian-deadlift', { hand: (s, h, up, fw, u) => [s, move(h, v3(SG[s] * .056 * off(u, .05, .6), .012 * off(u, 0, .6), .014 * off(u, 0, .5))), up, fw] });
 fix('dumbbell-deadlift', { hand: (s, h, up, fw, u) => [s, move(h, v3(SG[s] * .052 * off(u, .1, .7), .010 * off(u, 0, .6), .012 * off(u, 0, .5))), up, fw] });
-{ const d = b => v3(0, .004, .040).applyQuaternion(b.r.q('pelvis')); fix('dumbbell-hip-thrust', { hand: (s, h, up, fw, u, b) => [s, move(h, d(b).multiplyScalar(.9)), up, fw], put: (n, p, q, u, b) => [p.clone().add(d(b)), q] }); }
+{ const d = (b, u) => v3(0, .004 - .010 * smooth(u, .1, .9), .040 - .088 * smooth(u, .1, .9)).applyQuaternion(b.r.q('pelvis')); /* at the bottom the thighs hold it away, at the top it lies on the hips */ fix('dumbbell-hip-thrust', { hand: (s, h, up, fw, u, b) => [s, move(h, d(b, u).multiplyScalar(u > .1 ? 1 : .9)), up, fw], put: (n, p, q, u, b) => [p.clone().add(d(b, u)), q] }); }
 const wider = (g, x) => (s, a, f, t, o, u) => [s, a.clone().add(v3(SG[s] * x * g(u), 0, 0)), f.clone().add(v3(SG[s] * x * .5 * g(u), 0, 0)), t, o];
 fix('seated-dumbbell-curl', { arm: wider(u => hump(u, 0, .33, .75), .16) });
 fix('dumbbell-reverse-curl', { arm: wider(u => off(u, .1, .6), .07) });

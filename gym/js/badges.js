@@ -1,0 +1,35 @@
+// Badges: real things from the log, with the day. Computed new every time, so nothing can be lost or faked, and an old log gets them at once.
+//   badges(S, o)     o = { now, unit, range: { lo }, goals, body: t => body weight or null, won: weekly challenges done }   gives [{ k, name, one, steps: [{ v, t, sid }], next, at, fmt }]
+//        steps = the ones reached. next = the next number, at = where the person is now
+//   fresh(B, sid)    what one workout brought: the highest new step of each row
+//   weight(kg)       the total weight as things: { now: words, next: { kg, name }, part }
+import { EX } from './catalog.js';
+import * as C from './coach.js';
+import * as T from './stats.js';
+import { THINGS, inKg } from './fun.js';
+const DAY = C.DAY, WEEK = 7 * DAY, f = C.fmt, n0 = x => Math.round(x).toLocaleString('en-GB');
+const LIFT = { 'bench-press': ['Bench press', [40, 60, 80, 100, 120, 140, 160], [95, 135, 185, 225, 275, 315, 365]], 'back-squat': ['Back squat', [60, 80, 100, 140, 180, 220, 260], [135, 185, 225, 315, 405, 495, 585]], deadlift: ['Deadlift', [60, 100, 140, 180, 220, 260, 300], [135, 225, 315, 405, 495, 585, 675]], 'overhead-press': ['Overhead press', [30, 40, 50, 60, 80, 100], [65, 95, 115, 135, 185, 225]] };
+const REPS = [['pullup', 'Pull-ups', ['pull-up', 'chin-up', 'neutral-grip-pull-up', 'wide-grip-pull-up', 'weighted-pull-up', 'weighted-chin-up'], [1, 5, 10, 15, 20]], ['pushup', 'Push-ups', ['push-up'], [10, 20, 30, 50]], ['dip', 'Dips', ['dip', 'weighted-dip'], [1, 10, 20, 30]]];
+const HEAVY = THINGS.filter(t => t[0] >= 1400);
+export function badges(S, o = {}) {
+  const now = o.now ?? Date.now(), u = o.unit === 'lb' ? 'lb' : 'kg', L = Object.values(S).filter(s => !s.x && !s.sample && s.t0 <= now && C.did(s) && (s.t1 || s.c)).sort((a, b) => a.t0 - b.t0), R = [], row = (k, name, all, x = {}) => { const r = { k, name, all, steps: [], at: 0, fmt: f, one: '', ...x }; R.push(r); return r; };
+  const hit = (r, v, s) => { if (v > r.at) r.at = v; while (r.steps.length < r.all.length && r.at >= r.all[r.steps.length] - 1e-9) r.steps.push({ v: r.all[r.steps.length], t: s.t0, sid: s.id }); };
+  const wo = row('workouts', 'Workouts', [1, 10, 25, 50, 100, 200, 300, 500, 750, 1000], { one: 'workouts' }), lift = Object.fromEntries(Object.entries(LIFT).map(([id, [n, kg, lb]]) => [id, row(id, n, u === 'lb' ? lb : kg, { one: u, id })])), body = [['bench-press', 1, 'Bench press', 'your body weight'], ['back-squat', 1.5, 'Back squat', '1.5 times your body weight'], ['deadlift', 2, 'Deadlift', 'twice your body weight']].map(([id, x, n, t]) => ({ id, x, r: row('body-' + id, n, [x], { one: 'times your body weight', long: t, fmt: v => `${f(v)}×`, id }) }));
+  const reps = REPS.map(([k, n, ids, st]) => ({ ids, r: row(k, n, st, { one: 'in one set', id: ids[0] }) })), plank = row('plank', 'Plank', [60, 120, 180, 300], { one: 'minutes', fmt: v => f(v / 60), id: 'plank' }), row1 = row('weeks', 'Weeks in a row', [4, 8, 12, 26, 52, 104, 156], { one: 'weeks with a workout' }), ton = row('weight', 'All together', HEAVY.map(t => t[0]), { one: 'kg', fmt: v => HEAVY.find(t => t[0] === v)?.[1] || n0(v), big: 1, say: v => `${n0(u === 'lb' ? v * 2.20462 : v)} ${u}` }), kinds = row('kinds', 'Different exercises', [10, 25, 50, 100, 200], { one: 'exercises' });
+  let kg = 0, run = 0, wk = null; const seen = new Set(), days = new Set(); L.forEach((s, i) => {
+    hit(wo, i + 1, s); const m = T.monday(s.t0); if (m !== wk) { run = wk !== null && Math.round((m - wk) / WEEK) === 1 ? run + 1 : 1; wk = m; } hit(row1, run, s); kg += inKg(C.volume(s), s.unit || u); hit(ton, kg, s); days.add(C.dayKey(s.t0)); const b = o.body?.(s.t0);
+    for (const e of s.ex) { const E = EX[e.id]; if (e.x || !E) continue; const Q = C.sure(e); if (!Q.length) continue; seen.add(e.id); const top = C.topWeight(Q); if (lift[e.id]) hit(lift[e.id], top, s); if (b) for (const z of body) if (z.id === e.id) hit(z.r, Math.floor(top / b * 100 + 1e-6) / 100, s); for (const z of reps) if (z.ids.includes(e.id)) hit(z.r, Math.max(...Q.map(q => q.r)), s); if (e.id === 'plank') hit(plank, Math.max(...Q.map(q => q.r)), s); } hit(kinds, seen.size, s); });
+  // records: one for an exercise and a day, as on the page Records
+  const rec = row('records', 'Records', [1, 10, 25, 50, 100, 250, 500], { one: 'records' }), D = new Set(), sid = new Map(L.map(s => [C.dayKey(s.t0), s])); for (const r of T.latest(S, 1e5, now).reverse()) { const k = r.id + C.dayKey(r.t); if (D.has(k)) continue; D.add(k); hit(rec, D.size, sid.get(C.dayKey(r.t)) || { t0: r.t, id: '' }); }
+  // weeks in which every big muscle was in the range or above
+  const full = row('full', 'Full weeks', [1, 4, 12, 26, 52], { one: 'weeks with enough sets for every big muscle' }), lo = o.range?.lo ?? 10, W = new Map(); for (const s of L) { const k = T.monday(s.t0); W.has(k) ? W.get(k).push(s) : W.set(k, [s]); } let n = 0; for (const [k, A] of W) { const m = C.muscles(Object.fromEntries(A.map(s => [s.id, s])), k).m; if (C.BIG.every(g => (m[g] || 0) >= lo)) hit(full, ++n, A[A.length - 1]); }
+  const back = row('back', 'Comeback', [1], { one: 'after 4 weeks off, then 4 workouts in 4 weeks', fmt: () => '4' }); for (let i = 1; i < L.length; i++) if (T.daysBetween(L[i - 1].t0, L[i].t0) >= 28 && L[i + 3] && T.daysBetween(L[i].t0, L[i + 3].t0) < 28) { hit(back, 1, L[i + 3]); break; }
+  const G = Object.values(o.goals || {}).filter(g => !g.x && !g.sample && g.done && g.done <= now).sort((a, b) => a.done - b.done), goal = row('goals', 'Goals reached', [1, 3, 5, 10, 25], { one: 'goals' }); G.forEach((g, i) => hit(goal, i + 1, L.find(s => s.ex.some(e => e.sets.some(q => q.id === g.set))) || { t0: g.done, id: '' }));
+  const won = (Array.isArray(o.won) ? o.won : []).filter(t => t <= now), ch = row('chal', 'Weekly challenges', [1, 4, 10, 25, 50, 100], { one: 'challenges' }); won.forEach((t, i) => hit(ch, i + 1, { t0: t, id: '' })); // the day is known, the workout not
+  for (const r of R) r.next = r.all[r.steps.length] ?? null; return R;
+}
+export const fresh = (B, sid) => sid ? B.map(r => ({ r, s: r.steps.filter(s => s.sid === sid).pop() })).filter(x => x.s && x.r.k !== 'kinds') : [];
+// a row in words: what a badge is for, and what comes next
+export const text = (r, s) => r.big ? `${r.say(s.v)} lifted in all` : r.long || (r.k === 'plank' ? `${f(s.v / 60)} ${s.v === 60 ? 'minute' : 'minutes'}` : r.k === 'back' ? 'After 4 weeks off, 4 workouts in 4 weeks' : `${f(s.v)} ${s.v === 1 ? r.one.replace(/^(workout|record|goal|challenge|week)s/, '$1') : r.one}`);
+export const next = r => { const v = r.next; if (v === null) return ''; const left = v - r.at; return r.big ? `Next: ${r.fmt(v)}, ${r.say(v)}` : r.k === 'plank' ? `Next: ${f(v / 60)} ${v === 60 ? 'minute' : 'minutes'}` : r.long ? `Next: ${r.long}` : r.k === 'back' ? '' : r.id && r.one !== 'in one set' ? `Next: ${f(v)} ${r.one}` : r.id ? `Next: ${f(v)} in one set` : `${n0(Math.ceil(left))} more to ${n0(v)}`; };
+export function weight(kg) { const i = THINGS.findIndex(t => t[0] > kg), z = i < 0 ? null : THINGS[i]; return { next: z && { kg: z[0], name: z[1] }, part: z ? kg / z[0] : 1 }; }

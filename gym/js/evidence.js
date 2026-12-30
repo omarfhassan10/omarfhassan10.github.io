@@ -1949,6 +1949,14 @@ export const EVIDENCE = {
     "https://doi.org/10.1249/MSS.0000000000002773"
    ]
   ]
+ },
+ "tape": {
+  "why": "Measured twice by the same hand, a waist can differ by 1 to 6 cm. An arm or a calf differs less. The limits of this app are chosen with that in mind.",
+  "sure": "moderate",
+  "thumb": 1,
+  "by": "Verweij and others 2013",
+  "more": 0,
+  "src": [["Verweij and others, 2013", "https://doi.org/10.1017/S1368980012002741"]]
  }
 };
 export const LEVELS = [['new', 'Just starting'], ['early', 'Under 6 months'], ['middle', '6 months to 2 years'], ['long', 'Over 2 years']];
